@@ -141,4 +141,11 @@ test('Task 3: Cả 6 trang HTML đều tích hợp mobile-layout.css và mobile-
   }
 });
 
+test('Task 4: Kiểm tra khả năng tiếp cận và thuộc tính an toàn của các modal trên di động', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '../web/mobile-layout.css'), 'utf8');
+  assert.ok(css.includes('overflow-y: auto'), 'Modal phải có thuộc tính scroll dọc');
+  assert.ok(css.includes('font-size: 16px'), 'Input/textarea trên mobile phải có font tối thiểu 16px để chống auto-zoom');
+});
+
+
 
