@@ -1,0 +1,119 @@
+/* ==========================================================================
+   OngdiaAI - Mobile Touch Controls (D-pad & Action Buttons)
+   ========================================================================== */
+
+.mobile-controls-root {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 0;
+  overflow: visible;
+  z-index: 900;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-controls-root[hidden] {
+  display: none !important;
+}
+
+/* D-pad Container (Left Side) */
+.dpad-container {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  width: 140px;
+  height: 140px;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.dpad-btn {
+  background: rgba(18, 32, 28, 0.75);
+  border: 1px solid rgba(160, 194, 167, 0.35);
+  border-radius: 8px;
+  color: #a0c2a7;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: background 0.1s;
+}
+
+.dpad-btn:active,
+.dpad-btn.active {
+  background: rgba(82, 196, 26, 0.4);
+  border-color: #52c41a;
+  color: #fff;
+  transform: scale(0.96);
+}
+
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-center { grid-column: 2; grid-row: 2; background: rgba(10, 20, 18, 0.5); border: none; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 3; }
+
+/* Action Buttons Container (Right Side) */
+.action-buttons-container {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.action-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(18, 32, 28, 0.85);
+  border: 2px solid #d5bd87;
+  color: #ffd591;
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.action-btn span {
+  font-size: 9px;
+  color: #bbb;
+  font-weight: 400;
+}
+
+.action-btn:active,
+.action-btn.active {
+  background: rgba(213, 189, 135, 0.4);
+  transform: scale(0.94);
+}
+
+.action-btn-radio {
+  border-color: #52c41a;
+  color: #52c41a;
+}
+
+.action-btn-radio:active,
+.action-btn-radio.active {
+  background: rgba(82, 196, 26, 0.4);
+}
+
+/* Ẩn điều khiển trên màn hình rộng / desktop không hỗ trợ chạm */
+@media (min-width: 900px) and (pointer: fine) {
+  .mobile-controls-root {
+    display: none !important;
+  }
+}
