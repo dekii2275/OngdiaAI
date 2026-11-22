@@ -160,3 +160,21 @@ test('Task 4: Toàn bộ các API caller (Ch1 -> Ch5) đều tích hợp timeout
     assert.ok(code.includes('8000') || code.includes('AbortController'), `${rel} phải có timeout bảo vệ với AbortController`);
   }
 });
+
+test('Task 5: web/index.html và toàn bộ 6 file HTML đăng ký Service Worker hợp lệ', () => {
+  const htmlFiles = [
+    'web/index.html',
+    'web/chapter02.html',
+    'web/chapter03.html',
+    'web/chapter04.html',
+    'web/chapter05.html',
+    'web/sau-con-mua.html'
+  ];
+
+  for (const rel of htmlFiles) {
+    const full = path.resolve(__dirname, '..', rel);
+    const html = fs.readFileSync(full, 'utf8');
+    assert.ok(html.includes("serviceWorker.register('service-worker.js')"), `${rel} phải đăng ký service-worker.js`);
+    assert.ok(html.includes('serviceWorker') && html.includes('navigator'), `${rel} phải kiểm tra feature detection serviceWorker in navigator`);
+  }
+});

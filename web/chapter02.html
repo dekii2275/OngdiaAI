@@ -27,4 +27,13 @@
   <nav id="touch" aria-label="Điều khiển cảm ứng"><button data-key="ArrowLeft" aria-label="Đi trái">←</button><button data-key="ArrowUp" aria-label="Đi lên">↑</button><button data-key="ArrowDown" aria-label="Đi xuống">↓</button><button data-key="ArrowRight" aria-label="Đi phải">→</button><button id="interact">Tương tác</button></nav>
 </main>
 <div id="modal" hidden><section id="panel" role="dialog" aria-modal="true" aria-label="Bảng tương tác" tabindex="-1"></section></div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('service-worker.js').catch(function(err) {
+          console.warn('ServiceWorker registration failed:', err);
+        });
+      });
+    }
+  </script>
 </body></html>

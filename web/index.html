@@ -91,5 +91,14 @@
     </footer>
     <nav id="touch-controls" class="touch-controls" aria-label="Di chuyển trên điện thoại"><button data-move="ArrowLeft" aria-label="Đi trái">←</button><button data-move="ArrowUp" aria-label="Đi lên">↑</button><button data-move="ArrowDown" aria-label="Đi xuống">↓</button><button data-move="ArrowRight" aria-label="Đi phải">→</button><button id="touch-interact">E</button></nav>
   </main>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('service-worker.js').catch(function(err) {
+          console.warn('ServiceWorker registration failed:', err);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
