@@ -950,6 +950,61 @@
     if (R && typeof R.initRadioAI === 'function') {
       R.initRadioAI({ chapter: 3, scene: s.scene, playerName: 'Bạn' });
     }
+    if (window.MobileControls) {
+      window.MobileControls.mount(document.body);
+    }
+    if (window.InputAdapter) {
+      window.InputAdapter.onActionChange((action, isActive) => {
+        const dirMap = {
+          [window.InputAdapter.ACTIONS.UP]: 'w',
+          [window.InputAdapter.ACTIONS.DOWN]: 's',
+          [window.InputAdapter.ACTIONS.LEFT]: 'a',
+          [window.InputAdapter.ACTIONS.RIGHT]: 'd'
+        };
+        const key = dirMap[action];
+        if (key) {
+          if (isActive) {
+            held.add(key);
+            if ($('dialogue').hidden && $('modal').hidden && s.started) {
+              if (key === 'a') {
+                s.position.x = Math.max(12, s.position.x - 3);
+                render();
+              } else if (key === 'd') {
+                s.position.x = Math.min(88, s.position.x + 3);
+                render();
+              }
+            }
+          } else {
+            held.delete(key);
+          }
+        } else if (action === window.InputAdapter.ACTIONS.INTERACT) {
+          if (isActive) {
+            if (!$('dialogue').hidden) {
+              advanceDialogue();
+            } else if ($('modal').hidden && s.started) {
+              const currentScene = data.scenes[s.scene];
+              if (currentScene && currentScene.spots) {
+                let closestSpot = null;
+                let minDist = 30;
+                for (const p of currentScene.spots) {
+                  const dist = Math.abs(p.x - s.position.x);
+                  if (dist < minDist) {
+                    minDist = dist;
+                    closestSpot = p;
+                  }
+                }
+                if (closestSpot) onSpotClick(closestSpot);
+              }
+            }
+          }
+        } else if (action === window.InputAdapter.ACTIONS.RADIO) {
+          if (isActive) {
+            const radioBtn = $('btn-radio');
+            if (radioBtn) radioBtn.click();
+          }
+        }
+      });
+    }
     setupControls();
     initRain();
     if (s.started) {

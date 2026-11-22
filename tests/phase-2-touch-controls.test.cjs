@@ -479,4 +479,40 @@ test('Task 3 Functional: MapCamera pointer events, DRAG_THRESHOLD, and isDraggin
   assert.equal(camera.isDragging(), false);
 });
 
+test('Task 4: Cả 5 chương đều nạp các module điều khiển và CSS', () => {
+  const chapters = [
+    'web/index.html',
+    'web/chapter02.html',
+    'web/chapter03.html',
+    'web/chapter04.html',
+    'web/chapter05.html'
+  ];
+
+  for (const rel of chapters) {
+    const full = path.resolve(__dirname, '..', rel);
+    const text = fs.readFileSync(full, 'utf8');
+    assert.ok(text.includes('mobile-controls.css'), `${rel} phải nạp mobile-controls.css`);
+    assert.ok(text.includes('input-adapter.js'), `${rel} phải nạp input-adapter.js`);
+    assert.ok(text.includes('mobile-controls.js'), `${rel} phải nạp mobile-controls.js`);
+  }
+});
+
+test('Task 4: game.js, chapter03.js, chapter04.js, chapter05.js tích hợp MobileControls và InputAdapter', () => {
+  const jsFiles = [
+    'web/js/game.js',
+    'web/js/chapter03.js',
+    'web/js/chapter04.js',
+    'web/js/chapter05.js'
+  ];
+
+  for (const rel of jsFiles) {
+    const full = path.resolve(__dirname, '..', rel);
+    const text = fs.readFileSync(full, 'utf8');
+    assert.ok(text.includes('MobileControls'), `${rel} phải tích hợp MobileControls`);
+    assert.ok(text.includes('InputAdapter'), `${rel} phải tích hợp InputAdapter`);
+  }
+});
+
+
+
 

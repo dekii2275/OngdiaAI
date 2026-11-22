@@ -523,6 +523,22 @@
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    if (window.InputAdapter) {
+      window.InputAdapter.onActionChange((action, isActive) => {
+        const actionMap = {
+          'move_left': 'a',
+          'move_right': 'd',
+          'move_up': 'w',
+          'move_down': 's',
+          'action_interact': 'w'
+        };
+        const k = actionMap[action];
+        if (k) {
+          if (isActive) held.add(k);
+          else held.delete(k);
+        }
+      });
+    }
 
     function cleanup() {
       window.removeEventListener('keydown', onKeyDown);
@@ -1026,6 +1042,58 @@
   }
 
   function init() {
+    if (window.MobileControls) {
+      window.MobileControls.mount(document.body);
+    }
+    if (window.InputAdapter) {
+      window.InputAdapter.onActionChange((action, isActive) => {
+        const dirMap = {
+          [window.InputAdapter.ACTIONS.UP]: 'w',
+          [window.InputAdapter.ACTIONS.DOWN]: 's',
+          [window.InputAdapter.ACTIONS.LEFT]: 'a',
+          [window.InputAdapter.ACTIONS.RIGHT]: 'd'
+        };
+        const key = dirMap[action];
+        if (key) {
+          if (isActive) {
+            if ($('dialogue').hidden && $('modal').hidden && s.started) {
+              if (key === 'a') {
+                s.position.x = Math.max(12, s.position.x - 3);
+                render();
+              } else if (key === 'd') {
+                s.position.x = Math.min(88, s.position.x + 3);
+                render();
+              }
+            }
+          }
+        } else if (action === window.InputAdapter.ACTIONS.INTERACT) {
+          if (isActive) {
+            if (!$('dialogue').hidden) {
+              advanceDialogue();
+            } else if ($('modal').hidden && s.started) {
+              const currentScene = data.scenes[s.scene];
+              if (currentScene && currentScene.spots) {
+                let closestSpot = null;
+                let minDist = 30;
+                for (const p of currentScene.spots) {
+                  const dist = Math.abs(p.x - s.position.x);
+                  if (dist < minDist) {
+                    minDist = dist;
+                    closestSpot = p;
+                  }
+                }
+                if (closestSpot) onSpotClick(closestSpot);
+              }
+            }
+          }
+        } else if (action === window.InputAdapter.ACTIONS.RADIO) {
+          if (isActive) {
+            const radioBtn = $('btn-radio');
+            if (radioBtn) radioBtn.click();
+          }
+        }
+      });
+    }
     if (R && typeof R.initRadioAI === 'function') {
       R.initRadioAI({ chapter: 4, scene: s.scene, playerName: 'Bạn' });
     }

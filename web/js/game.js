@@ -775,5 +775,41 @@
   window.addEventListener('pageshow',updateJourneyTitle);
   saved = readSave(); if(saved)state.settings={...saved.settings}; $('continue').hidden = !saved;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) state.settings.reducedMotion = true;
+  if (window.MobileControls) {
+    window.MobileControls.mount(document.body);
+    window.MobileControls.setMode('no_radio');
+  }
+  if (window.InputAdapter) {
+    window.InputAdapter.onActionChange((action, isActive) => {
+      const dirMap = {
+        [window.InputAdapter.ACTIONS.UP]: 'w',
+        [window.InputAdapter.ACTIONS.DOWN]: 's',
+        [window.InputAdapter.ACTIONS.LEFT]: 'a',
+        [window.InputAdapter.ACTIONS.RIGHT]: 'd'
+      };
+      const key = dirMap[action];
+      if (key) {
+        if (isActive) {
+          if (canMove()) {
+            target = null;
+            $('walk-marker').hidden = true;
+            held.add(key);
+          }
+        } else {
+          held.delete(key);
+        }
+      } else if (action === window.InputAdapter.ACTIONS.INTERACT) {
+        if (isActive) {
+          if (state.dialogue && active) {
+            nextLine();
+          } else if (canMove()) {
+            const near = nearestSpot();
+            if (near) interact(near.id);
+            else toast('Đến gần đồ vật, hoặc bấm/chạm trực tiếp để tương tác.');
+          }
+        }
+      }
+    });
+  }
   render(); loadAssets(); resizeRain(); requestAnimationFrame(animate);
 })();
