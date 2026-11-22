@@ -121,3 +121,24 @@ test('Task 2: web/mobile-layout.css tồn tại và chứa các quy tắc respon
   assert.ok(content.includes('.radio-modal'), 'CSS phải có style điều chỉnh radio-modal trên di động');
 });
 
+test('Task 3: Cả 6 trang HTML đều tích hợp mobile-layout.css và mobile-viewport.js', () => {
+  const htmlFiles = [
+    'web/index.html',
+    'web/chapter02.html',
+    'web/chapter03.html',
+    'web/chapter04.html',
+    'web/chapter05.html',
+    'web/sau-con-mua.html'
+  ];
+
+  for (const relPath of htmlFiles) {
+    const fullPath = path.resolve(__dirname, '..', relPath);
+    assert.ok(fs.existsSync(fullPath), `${relPath} phải tồn tại`);
+    const content = fs.readFileSync(fullPath, 'utf8');
+    assert.ok(content.includes('mobile-layout.css'), `${relPath} phải nạp mobile-layout.css`);
+    assert.ok(content.includes('mobile-viewport.js'), `${relPath} phải nạp mobile-viewport.js`);
+    assert.ok(content.includes('viewport-fit=cover'), `${relPath} phải cấu hình viewport-fit=cover`);
+  }
+});
+
+
