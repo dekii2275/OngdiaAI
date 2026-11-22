@@ -894,7 +894,10 @@
       <p style="font-size:16px;color:#fff7df;margin:10px 0;line-height:1.7"><strong>“${questionText}”</strong></p>
       <p style="font-size:13px;color:#c1cdbf">Nhập phân tích an toàn cứu nạn của bạn để hội đồng AI thẩm định cấp chứng nhận vượt Chương 02:</p>
       <div style="margin:12px 0">
-        <textarea id="ch2-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Cầu treo 200m nước xoáy ngập mố cáp võng nguy hiểm; đường 450m sạt lở taluy đá rơi; đường Bắc 650m kiên cố có cầu bê tông đã kiểm tra an toàn tính mạng)..."></textarea>
+        <div class="voice-input-wrapper">
+          <textarea id="ch2-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Cầu treo 200m nước xoáy ngập mố cáp võng nguy hiểm; đường 450m sạt lở taluy đá rơi; đường Bắc 650m kiên cố có cầu bê tông đã kiểm tra an toàn tính mạng)..."></textarea>
+          <button id="ch2-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+        </div>
       </div>
       <div class="buttons" style="margin:8px 0;display:block">
         <button class="option" data-reflect="1" style="margin-bottom:8px">Vì đường phía Bắc 650m tuy xa hơn nhưng có cầu bê tông kiên cố đã được bác Mạnh kiểm tra an toàn, bảo vệ tính mạng cả đoàn khỏi sạt lở và lũ cuốn.</button>
@@ -966,6 +969,14 @@
     };
 
     $('ch2-debrief-submit').onclick = () => runDebrief();
+    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    if (VoiceInput && $('ch2-debrief-input') && $('ch2-mic-btn')) {
+      VoiceInput.attach({
+        input: $('ch2-debrief-input'),
+        button: $('ch2-mic-btn'),
+        lang: 'vi-VN'
+      });
+    }
 
     document.querySelectorAll('[data-reflect]').forEach(b => {
       b.onclick = () => {

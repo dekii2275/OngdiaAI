@@ -831,7 +831,10 @@
       </p>
 
       <div style="margin:12px 0">
-        <textarea id="debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập bài học sinh tồn cốt lõi (VD: Tính mạng con người là vô giá, tuyệt đối không tiếc của quay lại lấy tài sản; nghiêm túc tuân thủ chỉ huy sơ tán và tương trợ đồng đội theo khoa học)..."></textarea>
+        <div class="voice-input-wrapper">
+          <textarea id="debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập bài học sinh tồn cốt lõi (VD: Tính mạng con người là vô giá, tuyệt đối không tiếc của quay lại lấy tài sản; nghiêm túc tuân thủ chỉ huy sơ tán và tương trợ đồng đội theo khoa học)..."></textarea>
+          <button id="btn-mic-debrief" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+        </div>
       </div>
 
       <div class="buttons" style="margin:8px 0;display:block">
@@ -849,6 +852,15 @@
 
     $('modal').hidden = false;
     $('close-debrief-modal').onclick = () => { $('modal').hidden = true; };
+
+    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    if (VoiceInput && $('debrief-input') && $('btn-mic-debrief')) {
+      VoiceInput.attach({
+        input: $('debrief-input'),
+        button: $('btn-mic-debrief'),
+        lang: 'vi-VN'
+      });
+    }
 
     $('prompt-grad-1').onclick = () => {
       $('debrief-input').value = 'Tính mạng con người luôn là trên hết, tuyệt đối không tiếc của quay lại lấy tài sản; nghiêm túc tuân thủ chỉ huy sơ tán, nắm vững quy tắc địa hình an toàn và tương trợ đồng đội theo phương pháp khoa học.';

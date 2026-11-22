@@ -83,12 +83,24 @@
 
         <div class="radio-input-box">
           <input type="text" id="radio-input" class="radio-chat-input" placeholder="Gõ báo cáo / hỏi đáp..." maxlength="200" autocomplete="off" />
+          <button id="radio-mic-btn" class="voice-mic-btn" type="button" aria-label="Nói vào bộ đàm" title="Nói bằng giọng nói">🎤</button>
           <button type="button" id="radio-send-btn" class="radio-send-btn">PHÁT 🎙️</button>
         </div>
       </div>
     `;
 
     document.body.appendChild(modal);
+
+    const radioInputEl = document.getElementById('radio-input');
+    const radioMicEl = document.getElementById('radio-mic-btn');
+    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    if (VoiceInput && radioInputEl && radioMicEl) {
+      VoiceInput.attach({
+        input: radioInputEl,
+        button: radioMicEl,
+        lang: 'vi-VN'
+      });
+    }
 
     // Event listeners
     document.getElementById('radio-close-btn').addEventListener('click', toggleRadio);

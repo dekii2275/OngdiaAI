@@ -253,3 +253,40 @@ test('Task 2: web/voice-input.css tồn tại và chứa style chỉ báo ghi â
   assert.ok(css.includes('@keyframes'), 'Phải có hiệu ứng nhấp nháy/sóng âm');
 });
 
+test('Task 3: Cả 5 file HTML entrypoints đều nạp voice-input.css và voice-input.js', () => {
+  const htmlFiles = [
+    '../web/index.html',
+    '../web/chapter02.html',
+    '../web/chapter03.html',
+    '../web/chapter04.html',
+    '../web/chapter05.html'
+  ];
+  for (const relPath of htmlFiles) {
+    const content = fs.readFileSync(path.resolve(__dirname, relPath), 'utf8');
+    assert.ok(content.includes('voice-input.css'), `${relPath} phải nạp voice-input.css`);
+    assert.ok(content.includes('js/voice-input.js'), `${relPath} phải nạp js/voice-input.js`);
+  }
+});
+
+test('Task 3: radio-ai.js và các chapter debriefs tích hợp VoiceInput.attach', () => {
+  const radioJs = fs.readFileSync(path.resolve(__dirname, '../web/js/radio-ai.js'), 'utf8');
+  assert.ok(radioJs.includes('VoiceInput.attach'), 'radio-ai.js phải gọi VoiceInput.attach vào ô chat');
+  assert.ok(radioJs.includes('radio-mic-btn'), 'radio-ai.js phải có id radio-mic-btn');
+  assert.ok(radioJs.includes('type="button"'), 'radio-mic-btn phải có type="button"');
+
+  const files = [
+    '../web/js/game.js',
+    '../web/js/chapter02.js',
+    '../web/js/chapter03.js',
+    '../web/js/chapter04.js',
+    '../web/js/chapter05.js'
+  ];
+  for (const relPath of files) {
+    const code = fs.readFileSync(path.resolve(__dirname, relPath), 'utf8');
+    assert.ok(code.includes('VoiceInput.attach'), `${relPath} phải gọi VoiceInput.attach`);
+    assert.ok(code.includes('voice-mic-btn') || code.includes('btn-mic-debrief'), `${relPath} phải có nút mic`);
+    assert.ok(code.includes('voice-input-wrapper'), `${relPath} phải bao bọc ô nhập và mic trong .voice-input-wrapper`);
+  }
+});
+
+

@@ -756,7 +756,10 @@
       <p style="font-size:15px;color:#fff7df;margin:10px 0;line-height:1.7"><strong>“${DEBRIEF_QUESTION}”</strong></p>
       <p style="font-size:13px;color:#c1cdbf">Nhập phân tích trinh sát địa hình của bạn để Trưởng làng Minh Anh và hội đồng AI sát hạch cấp chứng nhận vượt Chương 03:</p>
       <div style="margin:12px 0">
-        <textarea id="ch3-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Vết nứt hình cánh cung và rặng tre nghiêng báo hiệu sạt trượt taluy cấp bách; đoàn phải phát lệnh báo động khẩn cấp và sơ tán theo gờ sống đá gốc kiên cố)..."></textarea>
+        <div class="voice-input-wrapper">
+          <textarea id="ch3-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Vết nứt hình cánh cung và rặng tre nghiêng báo hiệu sạt trượt taluy cấp bách; đoàn phải phát lệnh báo động khẩn cấp và sơ tán theo gờ sống đá gốc kiên cố)..."></textarea>
+          <button id="ch3-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+        </div>
       </div>
       <div class="buttons" style="margin:8px 0;display:block">
         <button class="option" id="prompt-debrief-1" style="margin-bottom:8px;text-align:left;width:100%">Gợi ý đạt chuẩn: "Vết nứt hình cánh cung và rặng tre nghiêng về phía taluy âm là dấu hiệu báo trước thảm họa sạt lở taluy quy mô lớn do đất đã ngậm no nước. Đoàn sơ tán phải lập tức phát còi báo động khẩn cấp, tuyệt đối không di chuyển men mép nứt mà phải sơ tán lên cao hoặc men theo sống đá gốc kiên cố ra khỏi cung trượt."</button>
@@ -820,6 +823,14 @@
     };
 
     $('ch3-debrief-submit').onclick = () => runDebrief();
+    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    if (VoiceInput && $('ch3-debrief-input') && $('ch3-mic-btn')) {
+      VoiceInput.attach({
+        input: $('ch3-debrief-input'),
+        button: $('ch3-mic-btn'),
+        lang: 'vi-VN'
+      });
+    }
   }
 
   function initRain() {

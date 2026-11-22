@@ -522,7 +522,10 @@
       <p style="font-size:13px;line-height:1.5;margin-bottom:10px;color:#e8e0cc">
         <strong>Câu hỏi:</strong> “Khi có báo động sơ tán khẩn cấp, thái độ đúng đắn nhất đối với đồ đạc cá nhân để quên là gì và vì sao?”
       </p>
-      <textarea id="ch1-debrief-input" rows="2" style="width:100%;box-sizing:border-box;background:#0d1c1a;border:1px solid #7c8e82;color:#fff;padding:8px 10px;font-family:inherit;font-size:13px;border-radius:3px" placeholder="Nhập câu trả lời của bạn...">Tuyệt đối không quay lại lấy đồ đạc vì tính mạng con người là quan trọng nhất.</textarea>
+      <div class="voice-input-wrapper">
+        <textarea id="ch1-debrief-input" rows="2" style="width:100%;box-sizing:border-box;background:#0d1c1a;border:1px solid #7c8e82;color:#fff;padding:8px 10px;font-family:inherit;font-size:13px;border-radius:3px" placeholder="Nhập câu trả lời của bạn...">Tuyệt đối không quay lại lấy đồ đạc vì tính mạng con người là quan trọng nhất.</textarea>
+        <button id="ch1-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+      </div>
       <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap">
         <button id="ch1-debrief-submit" class="primary" style="padding:6px 14px;min-height:36px;font-size:13px">Gửi câu trả lời cho Cô Thảo chấm</button>
         <span id="ch1-debrief-status" style="font-size:12px;color:#d5bd87"></span>
@@ -546,6 +549,14 @@
       stopWalking();
     };
     $('ch1-debrief-submit').onclick = () => performDebriefEvaluation();
+    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    if (VoiceInput && $('ch1-debrief-input') && $('ch1-mic-btn')) {
+      VoiceInput.attach({
+        input: $('ch1-debrief-input'),
+        button: $('ch1-mic-btn'),
+        lang: 'vi-VN'
+      });
+    }
     $('replay').onclick = startNew;
     $('back-title').onclick = () => { forceClosePanel(); active = false; updateJourneyTitle(); saved = readSave(); $('continue').hidden = !saved; state = Model.fresh(); render(); };
   }

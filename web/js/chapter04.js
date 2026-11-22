@@ -850,7 +850,10 @@
       <p style="font-size:15px;color:#fff7df;margin:10px 0;line-height:1.7"><strong>“${DEBRIEF_QUESTION}”</strong></p>
       <p style="font-size:13px;color:#c1cdbf">Nhập phân tích cứu nạn thực địa của bạn để Cô Thảo và Bạn Minh thẩm định cấp chứng nhận PASS Chương 04:</p>
       <div style="margin:12px 0">
-        <textarea id="ch4-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Đi từng người cách nhau 3m để giảm tải trọng dồn nén chống sập nhịp cầu tre; không nhìn xuống xoáy nước để tránh chóng mặt mất thăng bằng)..."></textarea>
+        <div class="voice-input-wrapper">
+          <textarea id="ch4-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Đi từng người cách nhau 3m để giảm tải trọng dồn nén chống sập nhịp cầu tre; không nhìn xuống xoáy nước để tránh chóng mặt mất thăng bằng)..."></textarea>
+          <button id="ch4-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+        </div>
       </div>
       <div class="buttons" style="margin:8px 0;display:block">
         <button class="option" id="prompt-debrief-1" style="margin-bottom:8px;text-align:left;width:100%">Gợi ý đạt chuẩn: "Đi từng người một cách nhau 3 mét để giảm tải trọng dồn nén chống sập nhịp cầu tre và triệt tiêu dao động cộng hưởng rung lắc; tuyệt đối không nhìn xuống dòng xoáy nước lũ để tránh bị chóng mặt, mất thăng bằng ngã xuống dòng nước xiết, mà luôn nhìn thẳng vào mố đá kiên cố bờ bên kia."</button>
@@ -912,6 +915,14 @@
     };
 
     $('ch4-debrief-submit').onclick = () => runDebrief();
+    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    if (VoiceInput && $('ch4-debrief-input') && $('ch4-mic-btn')) {
+      VoiceInput.attach({
+        input: $('ch4-debrief-input'),
+        button: $('ch4-mic-btn'),
+        lang: 'vi-VN'
+      });
+    }
   }
 
   function initRain() {
