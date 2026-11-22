@@ -320,3 +320,163 @@ test('Task 2 Functional: MobileControls mount, pointer events, show/hide, setMod
   delete global.document;
 });
 
+test('Task 3: web/js/map-camera.js hỗ trợ pan/zoom và quy đổi tọa độ', () => {
+  const filePath = path.resolve(__dirname, '../web/js/map-camera.js');
+  assert.ok(fs.existsSync(filePath), 'map-camera.js phải tồn tại');
+  const content = fs.readFileSync(filePath, 'utf8');
+  assert.ok(content.includes('window.MapCamera'), 'Phải xuất window.MapCamera');
+  assert.ok(content.includes('screenToWorld'), 'Phải có hàm screenToWorld');
+  assert.ok(content.includes('worldToScreen'), 'Phải có hàm worldToScreen');
+  assert.ok(content.includes('isDragging'), 'Phải có cờ isDragging để tránh kích hoạt marker khi kéo');
+  assert.ok(content.includes('clamp'), 'Phải có thuật toán clamp giới hạn bản đồ');
+});
+
+test('Task 3 Functional: MapCamera pan, clamp to bounds, zoom limits, reset, and coordinate transform', () => {
+  const filePath = path.resolve(__dirname, '../web/js/map-camera.js');
+  if (!fs.existsSync(filePath)) {
+    assert.fail('map-camera.js chưa được tạo');
+  }
+
+  delete require.cache[require.resolve(filePath)];
+  const MapCamera = require(filePath);
+  assert.ok(MapCamera && typeof MapCamera.create === 'function', 'MapCamera.create phải là function');
+
+  // Mock DOM elements
+  const mockViewport = {
+    clientWidth: 400,
+    clientHeight: 300,
+    style: {},
+    getBoundingClientRect: () => ({ left: 50, top: 20, width: 400, height: 300 }),
+    addEventListener: () => {},
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {}
+  };
+
+  const mockContent = {
+    style: {}
+  };
+
+  const camera = MapCamera.create({
+    viewportEl: mockViewport,
+    contentEl: mockContent,
+    minZoom: 0.5,
+    maxZoom: 2.0,
+    bounds: { width: 1200, height: 800 }
+  });
+
+  // Initial transform check
+  assert.equal(mockContent.style.transformOrigin, '0 0');
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(1)');
+
+  // Pan within valid bounds (minX = 400 - 1200 = -800, minY = 300 - 800 = -500)
+  camera.pan(-100, -50);
+  assert.equal(mockContent.style.transform, 'translate(-100px, -50px) scale(1)');
+
+  // Pan beyond negative limit -> should clamp to minX (-800) and minY (-500)
+  camera.pan(-1000, -1000);
+  assert.equal(mockContent.style.transform, 'translate(-800px, -500px) scale(1)');
+
+  // Pan beyond positive limit -> should clamp to 0, 0
+  camera.pan(2000, 2000);
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(1)');
+
+  // Zoom within limits
+  camera.zoom(0.5); // zoom 1.5 -> scaledW = 1800, minX = 400 - 1800 = -1400
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(1.5)');
+
+  // Zoom exceeds maxZoom (2.0) -> clamped to 2.0
+  camera.zoom(5.0);
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(2)');
+
+  // Zoom below minZoom (0.5) -> clamped to 0.5
+  camera.zoom(-5.0);
+  // At zoom 0.5: scaledW = 600, minX = 400 - 600 = -200; scaledH = 400, minY = 300 - 400 = -100
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(0.5)');
+
+  // Reset restores x=0, y=0, zoom=1.0
+  camera.pan(-100, -100);
+  camera.reset();
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(1)');
+
+  // Coordinate transforms at x=0, y=0, zoom=1.0
+  // rect.left = 50, rect.top = 20
+  const worldPos = camera.screenToWorld(150, 120);
+  assert.deepEqual(worldPos, { x: 100, y: 100 });
+
+  const screenPos = camera.worldToScreen(100, 100);
+  assert.deepEqual(screenPos, { clientX: 150, clientY: 120 });
+
+  // Coordinate transforms with pan & zoom
+  camera.pan(-100, -50);
+  camera.zoom(0.5); // zoom = 1.5, x = -100, y = -50
+  // screenToWorld: clientX = 200 -> screenRelX = 150. (150 - (-100)) / 1.5 = 250 / 1.5
+  const w = camera.screenToWorld(200, 200);
+  const s = camera.worldToScreen(w.x, w.y);
+  assert.ok(Math.abs(s.clientX - 200) < 0.0001);
+  assert.ok(Math.abs(s.clientY - 200) < 0.0001);
+});
+
+test('Task 3 Functional: MapCamera pointer events, DRAG_THRESHOLD, and isDragging state', async () => {
+  const filePath = path.resolve(__dirname, '../web/js/map-camera.js');
+  if (!fs.existsSync(filePath)) {
+    assert.fail('map-camera.js chưa được tạo');
+  }
+
+  delete require.cache[require.resolve(filePath)];
+  const MapCamera = require(filePath);
+
+  const listeners = {};
+  let capturedId = null;
+  const mockViewport = {
+    clientWidth: 400,
+    clientHeight: 300,
+    style: {},
+    addEventListener: (type, fn) => {
+      listeners[type] = listeners[type] || [];
+      listeners[type].push(fn);
+    },
+    setPointerCapture: (id) => { capturedId = id; },
+    releasePointerCapture: (id) => { capturedId = null; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 })
+  };
+
+  const mockContent = {
+    style: {}
+  };
+
+  const camera = MapCamera.create({
+    viewportEl: mockViewport,
+    contentEl: mockContent,
+    bounds: { width: 1200, height: 800 }
+  });
+
+  assert.equal(camera.isDragging(), false);
+
+  // Pointer down at (50, 50)
+  listeners['pointerdown'].forEach(fn => fn({ clientX: 50, clientY: 50, pointerId: 10 }));
+  assert.equal(capturedId, 10);
+  assert.equal(camera.isDragging(), false);
+
+  // Pointer move within threshold (< 8px, e.g. dx=3, dy=4 -> hypot=5)
+  listeners['pointermove'].forEach(fn => fn({ clientX: 53, clientY: 54, pointerId: 10 }));
+  assert.equal(camera.isDragging(), false);
+  // Transform should not have changed yet because dragging is false
+  assert.equal(mockContent.style.transform, 'translate(0px, 0px) scale(1)');
+
+  // Pointer move exceeds threshold (dx=10, dy=10 -> hypot ~14.14 > 8)
+  // Note: startX=50, startY=50. dx = -20, dy = -10
+  listeners['pointermove'].forEach(fn => fn({ clientX: 30, clientY: 40, pointerId: 10 }));
+  assert.equal(camera.isDragging(), true);
+  // x = originX + dx = 0 + (-20) = -20, y = -10
+  assert.equal(mockContent.style.transform, 'translate(-20px, -10px) scale(1)');
+
+  // Pointer up finishes drag
+  listeners['pointerup'].forEach(fn => fn({ clientX: 30, clientY: 40, pointerId: 10 }));
+  assert.equal(capturedId, null);
+
+  // Wait 60ms for dragging flag timeout
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(camera.isDragging(), false);
+});
+
+
