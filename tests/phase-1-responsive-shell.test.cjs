@@ -109,3 +109,15 @@ test('Task 1: MobileViewport hành vi getViewportHeight, orientation và reminde
   assert.equal(banner.hidden, true);
   assert.equal(mockSessionStorage.getItem('ongdia_orientation_dismissed'), 'true');
 });
+
+test('Task 2: web/mobile-layout.css tồn tại và chứa các quy tắc responsive chuẩn', () => {
+  const cssPath = path.resolve(__dirname, '../web/mobile-layout.css');
+  assert.ok(fs.existsSync(cssPath), 'mobile-layout.css phải tồn tại');
+  const content = fs.readFileSync(cssPath, 'utf8');
+  assert.ok(content.includes('--app-viewport-height') || content.includes('100dvh'), 'CSS phải hỗ trợ 100dvh hoặc biến viewport động');
+  assert.ok(content.includes('safe-area-inset'), 'CSS phải xử lý safe-area-inset');
+  assert.ok(content.includes('orientation-reminder-banner'), 'CSS phải có style cho orientation banner');
+  assert.ok(content.includes('@media'), 'CSS phải có breakpoint di động');
+  assert.ok(content.includes('.radio-modal'), 'CSS phải có style điều chỉnh radio-modal trên di động');
+});
+
