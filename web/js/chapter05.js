@@ -565,15 +565,31 @@
 
       let dispatchResult = null;
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/tactical/incident-dispatch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({ hazards: defaultHazards })
         });
-        if (res.ok) {
-          dispatchResult = await res.json();
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        dispatchResult = await res.json();
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.evaluateIncident === 'function') {
+          const fb = fallback.evaluateIncident({ hazards: defaultHazards });
+          if (fb) {
+            dispatchResult = {
+              dispatchCode: fb.dispatch_code || ('CD-TKCN-' + Date.now().toString().slice(-4)),
+              reportText: fb.summary || `BỨC ĐIỆN KHẨN CẤP GỬI BAN CHỈ HUY PCTT&TKCN HUYỆN:\n- Căn cứ tình hình thực địa tại địa bàn xã/thôn, báo cáo ghi nhận các điểm xung yếu: Vết nứt sườn đồi taluy D1; tảng đá lăn chắn hẻm dốc và cống ngập xiết; cầu tre dã chiến qua dòng nước lũ.\n- Tình hình nhân mạng: Toàn bộ học sinh và đoàn sơ tán 5 người đã tiếp cận đỉnh đồi an toàn tại nhà văn hóa cộng đồng.\n- Đề xuất ứng phó khẩn cấp: Đề nghị Huyện điều động công binh thông tuyến giao thông, chi viện xuồng cao su cứu hộ và tiếp tế lương thực khô, nước sạch và cơ số thuốc men phòng chống hạ thân nhiệt.`,
+              isOfflineFallback: true
+            };
+          }
         }
-      } catch (_) {}
+      }
 
       if (!dispatchResult || !dispatchResult.dispatchCode) {
         const code = 'CD-TKCN-' + Date.now().toString().slice(-4);
@@ -747,18 +763,34 @@
 
         let result = null;
         try {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
           const res = await fetch('/api/medical/triage-solver', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: controller ? controller.signal : undefined,
             body: JSON.stringify({
               caseId: cur.id,
               solutionText: inputSolution
             })
           });
-          if (res.ok) {
-            result = await res.json();
+          if (timeoutId) clearTimeout(timeoutId);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          result = await res.json();
+        } catch (err) {
+          console.warn('Network API fail, switching to OfflineFallback:', err);
+          const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+          if (fallback && typeof fallback.evaluateTriage === 'function') {
+            const fb = fallback.evaluateTriage(cur.id, { solutionText: inputSolution });
+            if (fb) {
+              result = {
+                approved: fb.passed !== undefined ? fb.passed : true,
+                critique: fb.guidance || 'Phương án sơ cứu được thẩm định qua hệ thống dự phòng ngoại tuyến.',
+                isOfflineFallback: true
+              };
+            }
           }
-        } catch (_) {}
+        }
 
         if (!result) {
           // Offline fallback
@@ -886,19 +918,28 @@
 
       let result = null;
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/debrief/evaluate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             chapter: 5,
             question: DEBRIEF_QUESTION,
             playerAnswer: cleanAnswer
           })
         });
-        if (res.ok) {
-          result = await res.json();
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        result = await res.json();
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.evaluateDebrief === 'function') {
+          result = fallback.evaluateDebrief(5, DEBRIEF_QUESTION, cleanAnswer);
         }
-      } catch (_) {}
+      }
 
       if (!result) {
         const lower = cleanAnswer.toLowerCase();

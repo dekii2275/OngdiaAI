@@ -502,9 +502,12 @@
 
       let reply = null;
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/radio/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             channel: 'duyen',
             playerName: 'Bạn',
@@ -513,11 +516,20 @@
             scene: 'junction'
           })
         });
-        if (res.ok) {
-          const data = await res.json();
-          reply = data.reply_text;
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        reply = data.reply_text;
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.chatRadio === 'function') {
+          const fb = fallback.chatRadio('duyen', input, { chapter: 2, scene: 'junction' });
+          if (fb && fb.reply_text) {
+            reply = fb.reply_text;
+          }
         }
-      } catch (_) {}
+      }
 
       if (!reply) {
         reply = 'Cậu nói đúng, nước xoáy mạnh ngập cả mố cầu treo và dây cáp võng thế kia thì nguy hiểm quá. Mình không đi đường tắt 200m nữa, mình sẽ đi đường vòng phía Bắc cùng cậu và cô Thảo!';
@@ -580,9 +592,12 @@
 
       let reply = null;
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/radio/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             channel: 'manh',
             playerName: 'Bạn',
@@ -591,11 +606,20 @@
             scene: s.scene
           })
         });
-        if (res.ok) {
-          const data = await res.json();
-          reply = data.reply_text;
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        reply = data.reply_text;
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.chatRadio === 'function') {
+          const fb = fallback.chatRadio('manh', input, { chapter: 2, scene: s.scene });
+          if (fb && fb.reply_text) {
+            reply = fb.reply_text;
+          }
         }
-      } catch (_) {}
+      }
 
       if (!reply) {
         reply = 'Bác Mạnh nghe rõ! Tình hình nước rỉ taluy và đá dăm rơi là dấu hiệu sườn đất ngậm nước rất nguy hiểm! Báo cáo thực địa của các cháu rất chuẩn nghiệp vụ. Bác đã kiểm tra Cầu Bắc bê tông kiên cố, chuẩn bị đội hình qua cầu theo hiệu lệnh của bác!';
@@ -822,19 +846,28 @@
     let result = null;
 
     try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const res = await fetch('/api/debrief/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           chapter: 2,
           question: DEBRIEF_QUESTION,
           playerAnswer: cleanAnswer
         })
       });
-      if (res.ok) {
-        result = await res.json();
+      if (timeoutId) clearTimeout(timeoutId);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      result = await res.json();
+    } catch (err) {
+      console.warn('Network API fail, switching to OfflineFallback:', err);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.evaluateDebrief === 'function') {
+        result = fallback.evaluateDebrief(2, DEBRIEF_QUESTION, cleanAnswer);
       }
-    } catch (_) {}
+    }
 
     if (!result) {
       const lower = cleanAnswer.toLowerCase();

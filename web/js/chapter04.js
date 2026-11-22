@@ -261,9 +261,12 @@
       sendBtn.disabled = true;
 
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/radio/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             channel: 'minh',
             playerName: 'Bạn',
@@ -272,6 +275,8 @@
             scene: 'isolation_post'
           })
         });
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const reply = data.reply_text || 'Mình hiểu rồi... Bạn nói đúng, mẹ chỉ cần mình an toàn trở về!';
         bubble.textContent = `"${reply}"`;
@@ -286,8 +291,16 @@
         setTimeout(() => {
           bubble.innerHTML += `<br><strong style="color:#73d13d">✓ Minh đã gạt nước mắt, đồng ý bỏ lại đồ đạc để đi cùng đoàn! Bạn đã cứu bạn học thành công.</strong>`;
         }, 800);
-      } catch (_) {
-        const reply = 'Cảm ơn bạn... Bạn nói đúng, mẹ chỉ cần mình bình an trở về. Mình sẽ không tiếc bức tranh nữa, mình đi cùng các bạn!';
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        let reply = 'Cảm ơn bạn... Bạn nói đúng, mẹ chỉ cần mình bình an trở về. Mình sẽ không tiếc bức tranh nữa, mình đi cùng các bạn!';
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.chatRadio === 'function') {
+          const fb = fallback.chatRadio('minh', text, { chapter: 4, scene: 'isolation_post' });
+          if (fb && fb.reply_text) {
+            reply = fb.reply_text;
+          }
+        }
         bubble.textContent = `"${reply}"`;
         s.minhSaved = true;
         save();
@@ -357,18 +370,59 @@
     let blueprintResult = null;
 
     try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const res = await fetch('/api/tactical/bridge-blueprint', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           inspection: inspectionData,
           inspectionData: inspectionData
         })
       });
-      if (res.ok) {
-        blueprintResult = await res.json();
+      if (timeoutId) clearTimeout(timeoutId);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      blueprintResult = await res.json();
+    } catch (err) {
+      console.warn('Network API fail, switching to OfflineFallback:', err);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.evaluateBridge === 'function') {
+        const fb = fallback.evaluateBridge({ inspection: inspectionData });
+        if (fb) {
+          blueprintResult = {
+            isOfflineFallback: true,
+            tacticalNote: fb.blueprint_report || 'QUY TẮC SỐNG CÒN: Giãn cách 3 mét giữa các thành viên. Đi từng người một. Hạ thấp trọng tâm. Tuyệt đối không nhìn xuống dòng xoáy nước lũ mà nhìn thẳng bờ đá đối diện.',
+            zones: [
+              {
+                id: 'zone_1',
+                name: 'Phân Khu 1: Đầu cầu & Cọc neo',
+                status: 'caution',
+                observation: 'Mối buộc tre lỏng',
+                risk: 'Lạt tre ngậm nước lũ dễ xô dịch, cọc ghìm lung lay',
+                advice: 'Kiểm tra cọc ghìm, bám chắc tay vịn, từng người một bước chậm rãi'
+              },
+              {
+                id: 'zone_2',
+                name: 'Phân Khu 2: Thân tre đực giữa suối',
+                status: 'warning',
+                observation: 'Thân tre đực rêu trơn',
+                risk: 'Bề mặt trơn trượt và biên độ rung lắc mạnh do dòng nước cuộn xô',
+                advice: 'Hạ thấp trọng tâm, giữ cự ly tối thiểu 3m, mắt nhìn thẳng mố đá bên kia tuyệt đối không nhìn xuống xoáy nước'
+              },
+              {
+                id: 'zone_3',
+                name: 'Phân Khu 3: Mố đá tiếp bờ an toàn',
+                status: 'safe_landing',
+                observation: 'Dòng xoáy mạn phải',
+                risk: 'Dòng xoáy ngầm tạo lực xoắn ép thân cầu nghiêng sang mạn phải',
+                advice: 'Nghiêng trọng tâm sang mạn trái để cân bằng, dứt khoát bước lên móng đá kiên cố'
+              }
+            ]
+          };
+        }
       }
-    } catch (_) {}
+    }
 
     if (!blueprintResult || !Array.isArray(blueprintResult.zones)) {
       blueprintResult = {
@@ -800,19 +854,28 @@
     let result = null;
 
     try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const res = await fetch('/api/debrief/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           chapter: 4,
           question: DEBRIEF_QUESTION,
           playerAnswer: cleanAnswer
         })
       });
-      if (res.ok) {
-        result = await res.json();
+      if (timeoutId) clearTimeout(timeoutId);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      result = await res.json();
+    } catch (err) {
+      console.warn('Network API fail, switching to OfflineFallback:', err);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.evaluateDebrief === 'function') {
+        result = fallback.evaluateDebrief(4, DEBRIEF_QUESTION, cleanAnswer);
       }
-    } catch (_) {}
+    }
 
     if (!result) {
       const lower = cleanAnswer.toLowerCase();

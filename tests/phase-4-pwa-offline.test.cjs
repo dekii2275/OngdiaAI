@@ -119,4 +119,44 @@ test('Task 3: OfflineFallback thực thi đầy đủ 6 phương thức heuristi
   assert.equal(npc.isOfflineFallback, true);
 });
 
+test('Task 4: game.js và radio-ai.js có cơ chế fallback khi fetch fail', () => {
+  const radio = fs.readFileSync(path.resolve(__dirname, '../web/js/radio-ai.js'), 'utf8');
+  assert.ok(radio.includes('OfflineFallback') || radio.includes('offline'), 'radio-ai.js phải có nhánh fallback');
 
+  const game = fs.readFileSync(path.resolve(__dirname, '../web/js/game.js'), 'utf8');
+  assert.ok(game.includes('OfflineFallback') || game.includes('safe fallback'), 'game.js phải có fallback debrief');
+});
+
+test('Task 4: Cả 6 file HTML đều liên kết offline-fallback.js', () => {
+  const htmlFiles = [
+    'web/index.html',
+    'web/chapter02.html',
+    'web/chapter03.html',
+    'web/chapter04.html',
+    'web/chapter05.html',
+    'web/sau-con-mua.html'
+  ];
+
+  for (const rel of htmlFiles) {
+    const full = path.resolve(__dirname, '..', rel);
+    const text = fs.readFileSync(full, 'utf8');
+    assert.ok(text.includes('offline-fallback.js'), `${rel} phải liên kết js/offline-fallback.js`);
+  }
+});
+
+test('Task 4: Toàn bộ các API caller (Ch1 -> Ch5) đều tích hợp timeout 8s và chuyển mạch OfflineFallback', () => {
+  const callers = [
+    'web/js/game.js',
+    'web/js/radio-ai.js',
+    'web/js/chapter02.js',
+    'web/js/chapter03.js',
+    'web/js/chapter04.js',
+    'web/js/chapter05.js'
+  ];
+
+  for (const rel of callers) {
+    const code = fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
+    assert.ok(code.includes('OfflineFallback'), `${rel} phải tham chiếu OfflineFallback`);
+    assert.ok(code.includes('8000') || code.includes('AbortController'), `${rel} phải có timeout bảo vệ với AbortController`);
+  }
+});

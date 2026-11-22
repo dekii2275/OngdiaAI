@@ -298,9 +298,12 @@
 
       let reply = null;
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/radio/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             channel: 'minh_anh',
             playerName: 'Bạn',
@@ -309,11 +312,20 @@
             scene: 'crack_zone'
           })
         });
-        if (res.ok) {
-          const data = await res.json();
-          reply = data.reply_text;
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        reply = data.reply_text;
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.chatRadio === 'function') {
+          const fb = fallback.chatRadio('minh_anh', input, { chapter: 3, scene: 'crack_zone' });
+          if (fb && fb.reply_text) {
+            reply = fb.reply_text;
+          }
         }
-      } catch (_) {}
+      }
 
       if (!reply) {
         reply = 'Trưởng làng Minh Anh nghe rõ! Vết nứt cánh cung D1 kết hợp rặng tre nghiêng và nước đục sủi tăm là dấu hiệu kinh điển của sạt trượt taluy cấp bách! Tôi sẽ cho hú còi sơ tán khẩn cấp xóm dưới ngay lập tức. Các cháu tuyệt đối không lại gần mép nứt, vòng qua sườn đồi hướng khúc cua suối bùn mau!';
@@ -389,9 +401,12 @@
 
       let reply = null;
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/radio/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             channel: 'manh',
             playerName: 'Bạn',
@@ -400,11 +415,20 @@
             scene: 'boulder_pass'
           })
         });
-        if (res.ok) {
-          const data = await res.json();
-          reply = data.reply_text;
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        reply = data.reply_text;
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.chatRadio === 'function') {
+          const fb = fallback.chatRadio('manh', input, { chapter: 3, scene: 'boulder_pass' });
+          if (fb && fb.reply_text) {
+            reply = fb.reply_text;
+          }
         }
-      } catch (_) {}
+      }
 
       if (!reply) {
         reply = 'Cháu nói rất chí lý! Tảng đá này phủ đầy rêu trơn như mỡ, lại vừa sạt xuống nên thế đá chưa ổn định, leo lên lỡ trượt chân rơi xuống vực thì nguy hiểm khôn lường. Tôi suýt nữa thì hấp tấp! Cả nhóm nghe lệnh: rẽ sang bên phải men theo gờ sống đá gốc kiên cố!';
@@ -707,19 +731,28 @@
     let result = null;
 
     try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const res = await fetch('/api/debrief/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           chapter: 3,
           question: DEBRIEF_QUESTION,
           playerAnswer: cleanAnswer
         })
       });
-      if (res.ok) {
-        result = await res.json();
+      if (timeoutId) clearTimeout(timeoutId);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      result = await res.json();
+    } catch (err) {
+      console.warn('Network API fail, switching to OfflineFallback:', err);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.evaluateDebrief === 'function') {
+        result = fallback.evaluateDebrief(3, DEBRIEF_QUESTION, cleanAnswer);
       }
-    } catch (_) {}
+    }
 
     if (!result) {
       const lower = cleanAnswer.toLowerCase();

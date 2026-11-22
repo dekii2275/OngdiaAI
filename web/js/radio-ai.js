@@ -218,9 +218,12 @@
     if (sendBtn) sendBtn.disabled = true;
 
     try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const res = await fetch('/api/radio/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           channel: state.currentChannel,
           playerName: state.playerName,
@@ -229,6 +232,7 @@
           scene: state.scene
         })
       });
+      if (timeoutId) clearTimeout(timeoutId);
 
       if (!res.ok) throw new Error('Radio response error ' + res.status);
       const data = await res.json();
@@ -242,7 +246,23 @@
       renderScreen();
       return data;
     } catch (e) {
-      console.warn('Radio send failed:', e);
+      console.warn('Network API fail, switching to OfflineFallback:', e);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.chatRadio === 'function') {
+        const data = fallback.chatRadio(state.currentChannel, msg, {
+          chapter: state.chapter,
+          scene: state.scene,
+          playerName: state.playerName
+        });
+        state.history[state.currentChannel].push({
+          type: 'responder',
+          speaker: data.speaker_name || 'Người cứu hộ',
+          text: data.reply_text || 'Nghe rõ, hãy tiếp tục di chuyển an toàn!'
+        });
+        playRadioBeep();
+        renderScreen();
+        return data;
+      }
       state.history[state.currentChannel].push({
         type: 'responder',
         speaker: 'Bộ đàm',

@@ -73,6 +73,38 @@
     },
 
     evaluateTriage: function(caseId, triageData) {
+      var data = triageData || {};
+      var text = String(data.solutionText || data.solution_text || '').toLowerCase();
+      var danger = false;
+      var warningMsg = '';
+
+      if (caseId === 'hypothermia' || caseId === 'case_1') {
+        if (/hơ\s+(?:trực\s+tiếp\s+)?(?:vào\s+)?lửa|xoa\s+bóp\s+thật\s+mạnh/.test(text) && !/không|tránh/i.test(text)) {
+          danger = true;
+          warningMsg = '[Dự phòng ngoại tuyến] Sai phương pháp nguy hiểm! Tuyệt đối không được hơ lửa trực tiếp hay làm nóng đột ngột nạn nhân hạ thân nhiệt, vì sẽ gây giãn mạch ngoại vi đột ngột làm tụt huyết áp và nguy cơ loạn nhịp tim. Cần ủ ấm trung tâm từ từ bằng chăn và quần áo khô.';
+        }
+      } else if (caseId === 'laceration' || caseId === 'case_2') {
+        if (/đắp\s+lá|bôi\s+tro|bột\s+than/.test(text) && !/không|tránh/i.test(text)) {
+          danger = true;
+          warningMsg = '[Dự phòng ngoại tuyến] Sai phương pháp nguy hiểm! Đắp lá cây hoặc tro than bẩn vào vết rách hở dính bùn dễ dẫn đến nhiễm trùng uốn ván hoại tử. Phải rửa sạch và sát trùng vết thương.';
+        }
+      } else if (caseId === 'co_hazard' || caseId === 'case_3') {
+        if (/đóng\s+kín\s+cửa|tiếp\s+tục\s+đốt/.test(text) && !/không|tránh/i.test(text)) {
+          danger = true;
+          warningMsg = '[Dự phòng ngoại tuyến] Cực kỳ nguy hiểm! Đốt than trong phòng kín sinh khí CO không màu không mùi gây ngạt thở và tử vong nhanh chóng. Phải mở toang cửa ngay lập tức!';
+        }
+      }
+
+      if (danger) {
+        return {
+          success: true,
+          case_id: caseId,
+          passed: false,
+          guidance: warningMsg,
+          isOfflineFallback: true
+        };
+      }
+
       return {
         success: true,
         case_id: caseId,

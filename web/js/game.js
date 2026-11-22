@@ -309,9 +309,12 @@
 
       let replyText = '';
       try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         const res = await fetch('/api/radio/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             channel: 'duyen',
             playerName: 'Bạn',
@@ -320,13 +323,22 @@
             scene: 'Lớp 4B'
           })
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.reply_text) {
-            replyText = data.reply_text;
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && data.reply_text) {
+          replyText = data.reply_text;
+        }
+      } catch (err) {
+        console.warn('Network API fail, switching to OfflineFallback:', err);
+        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+        if (fallback && typeof fallback.chatRadio === 'function') {
+          const fb = fallback.chatRadio('duyen', input || 'Duyên ơi bình tĩnh, tính mạng là quan trọng nhất, gấu bông để sau.', { chapter: 1, scene: 'Lớp 4B' });
+          if (fb && fb.reply_text) {
+            replyText = fb.reply_text;
           }
         }
-      } catch (_) {}
+      }
 
       if (!replyText) {
         replyText = 'Duyên sụt sùi lau nước mắt gật đầu: “Cậu nói phải... Tính mạng là quan trọng nhất! Tớ bình tĩnh lại rồi. Chúng mình cùng quan sát nhanh sơ đồ trên tường nhé, nếu không được thì phải đi ngay cùng cô!”';
@@ -459,19 +471,28 @@
     let result = null;
 
     try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const response = await fetch('/api/debrief/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           chapter: 1,
           question: 'Khi có báo động sơ tán khẩn cấp, thái độ đúng đắn nhất đối với đồ đạc cá nhân để quên là gì và vì sao?',
           playerAnswer: answer
         })
       });
-      if (response.ok) {
-        result = await response.json();
+      if (timeoutId) clearTimeout(timeoutId);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      result = await response.json();
+    } catch (err) {
+      console.warn('Network API fail, switching to OfflineFallback:', err);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.evaluateDebrief === 'function') {
+        result = fallback.evaluateDebrief(1, 'Khi có báo động sơ tán khẩn cấp, thái độ đúng đắn nhất đối với đồ đạc cá nhân để quên là gì và vì sao?', answer);
       }
-    } catch (_) {}
+    }
 
     if (!result) {
       const lower = answer.toLowerCase();
