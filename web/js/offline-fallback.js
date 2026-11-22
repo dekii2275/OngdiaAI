@@ -12,8 +12,16 @@
       var score = 50;
       var feedback = '';
 
-      // Quy tắc cốt lõi: Tính mạng con người là trên hết, từ chối tiếc của quay lại
-      var hasLifeSafety = text.includes('tính mạng') || text.includes('an toàn') || text.includes('nguy hiểm') || text.includes('bảo vệ');
+      // Quy tắc cốt lõi: Tính mạng con người là trên hết, từ chối tiếc của quay lại; mở rộng thuật ngữ an toàn chuyên môn
+      var safetyTerms = [
+        'tính mạng', 'an toàn', 'nguy hiểm', 'bảo vệ',
+        'sạt lở', 'sụt lở', 'kiên cố', 'bê tông', 'tải trọng', 'giãn cách',
+        'cọc neo', 'bám chắc', 'dứt khoát', 'nghiêng', 'cánh cung',
+        'taluy', 'trượt', 'dòng xoáy', 'lũ', 'thoát hiểm', 'cứu nạn', 'sơ tán'
+      ];
+      var hasLifeSafety = safetyTerms.some(function(term) {
+        return text.includes(term);
+      });
       var isGreedy = text.includes('quay lại lấy') || text.includes('tiếc của') || text.includes('lấy đồ');
 
       if (text.length >= 8 && hasLifeSafety && !isGreedy) {
@@ -39,10 +47,22 @@
     },
 
     chatRadio: function(channel, playerMessage, context) {
-      var name = (channel === 'minh_anh') ? 'Trưởng làng Minh Anh' :
-                 (channel === 'manh') ? 'Bác Mạnh' : 'Cô Thảo';
-
+      var name = 'Cô Thảo';
       var reply = 'Bác nghe rõ qua sóng radio dự phòng! Khu vực này đang có nguy cơ sạt trượt và nước dâng, hãy di chuyển khẩn trương lên điểm cao an toàn, bám sát đồng đội!';
+
+      if (channel === 'duyen') {
+        name = 'Duyên';
+        reply = 'Cậu nói phải, tính mạng là quan trọng nhất! Mình bình tĩnh lại rồi. Chúng mình cùng đi với cô Thảo nhé!';
+      } else if (channel === 'minh') {
+        name = 'Minh';
+        reply = 'Cảm ơn bạn... Bạn nói đúng, mẹ chỉ cần mình bình an trở về. Mình sẽ không tiếc bức tranh nữa, mình đi cùng các bạn!';
+      } else if (channel === 'minh_anh') {
+        name = 'Trưởng làng Minh Anh';
+      } else if (channel === 'manh') {
+        name = 'Bác Mạnh';
+      } else {
+        name = 'Cô Thảo';
+      }
 
       return {
         success: true,
@@ -118,6 +138,7 @@
       return {
         intent: 'cooperate_safety',
         confidence: 0.9,
+        reply_text: 'Cảm ơn bạn... Bạn nói đúng, mẹ chỉ cần mình bình an trở về. Mình sẽ không tiếc bức tranh nữa, mình đi cùng các bạn!',
         isOfflineFallback: true
       };
     }

@@ -129,6 +129,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/') { res.writeHead(302, { Location: '/web/index.html' }); return res.end(); }
+  if (pathname === '/web/' || pathname === '/web') { pathname = '/web/index.html'; }
   // Serve the game and source art only, never expose .git or other project files.
   if (!pathname.startsWith('/web/') && !pathname.startsWith('/map/')) {
     res.writeHead(404); return res.end('Not found');

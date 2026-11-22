@@ -10,14 +10,20 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "assets/characters/ban/idle.png",
+      "src": "assets/characters/ban/portrait.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "assets/characters/ban/idle.png",
+      "src": "assets/characters/ban/portrait.png",
       "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/characters/ban/portrait.png",
+      "sizes": "192x192 512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }

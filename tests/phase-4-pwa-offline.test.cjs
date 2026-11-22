@@ -12,6 +12,7 @@ test('Task 1: web/manifest.json tồn tại và được khai báo đúng chuẩ
   assert.equal(manifest.short_name, 'Cơn Mưa Lớn');
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.icons && manifest.icons.length >= 2, 'Phải có tối thiểu 2 cỡ icon');
+  assert.ok(manifest.icons.some(i => i.src === 'assets/characters/ban/portrait.png'), 'Phải dùng icon portrait.png vuông');
 });
 
 test('Task 1: Cả 6 file HTML đều liên kết manifest.json', () => {
@@ -40,6 +41,12 @@ test('Task 2: web/service-worker.js tồn tại và quản lý cache chuẩn quy
   assert.ok(sw.includes('request.method'), 'Phải kiểm tra HTTP method');
   assert.ok(sw.includes('POST'), 'Không được cache các request POST (API)');
   assert.ok(sw.includes('skipWaiting'), 'Phải gọi skipWaiting khi install');
+  assert.ok(!sw.includes("'./',"), 'Không chứa root relative path ./ gây lỗi 403');
+  assert.ok(sw.includes('./evacuation-map.css'), 'Phải cache evacuation-map.css');
+  assert.ok(sw.includes('./js/game.js'), 'Phải cache game.js');
+  assert.ok(sw.includes('./js/story.js'), 'Phải cache story.js');
+  assert.ok(sw.includes('./js/characters.js'), 'Phải cache characters.js');
+  assert.ok(sw.includes('./js/voice-tts.js'), 'Phải cache voice-tts.js');
 });
 
 test('Task 3: web/js/offline-fallback.js tồn tại và cung cấp phản hồi sư phạm an toàn', () => {
@@ -60,12 +67,17 @@ test('Task 3: OfflineFallback thực thi đầy đủ 6 phương thức heuristi
   const OfflineFallback = require('../web/js/offline-fallback.js');
   assert.ok(OfflineFallback, 'Phải nạp được OfflineFallback');
 
-  // 1. evaluateDebrief: An toàn vs Tiếc của
+  // 1. evaluateDebrief: An toàn vs Tiếc của vs Thuật ngữ kỹ thuật
   const safeDebrief = OfflineFallback.evaluateDebrief('ch01', 'q1', 'Ưu tiên bảo vệ an toàn tính mạng con người là trên hết');
   assert.equal(safeDebrief.passed, true);
   assert.equal(safeDebrief.isOfflineFallback, true);
   assert.ok(safeDebrief.score >= 80);
   assert.ok(safeDebrief.feedback.includes('[Dự phòng ngoại tuyến]'));
+
+  const technicalDebrief = OfflineFallback.evaluateDebrief('ch04', 'q1', 'Bám chắc cọc neo và di chuyển dứt khoát tránh sạt lở lũ quét');
+  assert.equal(technicalDebrief.passed, true);
+  assert.equal(technicalDebrief.isOfflineFallback, true);
+  assert.ok(technicalDebrief.score >= 80);
 
   const greedyDebrief = OfflineFallback.evaluateDebrief('ch01', 'q1', 'Quay lại lấy đồ và tiếc của');
   assert.equal(greedyDebrief.passed, false);
@@ -78,7 +90,7 @@ test('Task 3: OfflineFallback thực thi đầy đủ 6 phương thức heuristi
   assert.equal(shortDebrief.score, 45);
   assert.equal(shortDebrief.isOfflineFallback, true);
 
-  // 2. chatRadio: Đủ 3 kênh radio
+  // 2. chatRadio: Đủ 3 kênh radio và các nhân vật đặc thù
   const radioMinhAnh = OfflineFallback.chatRadio('minh_anh', 'Alo', {});
   assert.equal(radioMinhAnh.success, true);
   assert.equal(radioMinhAnh.speaker_name, 'Trưởng làng Minh Anh');
@@ -89,6 +101,14 @@ test('Task 3: OfflineFallback thực thi đầy đủ 6 phương thức heuristi
 
   const radioThao = OfflineFallback.chatRadio('thao', 'Alo', {});
   assert.equal(radioThao.speaker_name, 'Cô Thảo');
+
+  const radioDuyen = OfflineFallback.chatRadio('duyen', 'Alo', {});
+  assert.equal(radioDuyen.speaker_name, 'Duyên');
+  assert.ok(radioDuyen.reply_text.includes('Duyên') || radioDuyen.reply_text.includes('cô Thảo') || radioDuyen.reply_text.includes('tính mạng'));
+
+  const radioMinh = OfflineFallback.chatRadio('minh', 'Alo', {});
+  assert.equal(radioMinh.speaker_name, 'Minh');
+  assert.ok(radioMinh.reply_text.includes('bức tranh') || radioMinh.reply_text.includes('bình an'));
 
   // 3. evaluateBridge
   const bridge = OfflineFallback.evaluateBridge({});

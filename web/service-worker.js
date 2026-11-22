@@ -6,7 +6,6 @@ const SHELL_CACHE = 'ongdia-shell-v1';
 const ASSETS_CACHE = 'ongdia-chapters-v1';
 
 const APP_SHELL_FILES = [
-  './',
   './index.html',
   './chapter02.html',
   './chapter03.html',
@@ -19,6 +18,7 @@ const APP_SHELL_FILES = [
   './mobile-controls.css',
   './voice-input.css',
   './radio-ai.css',
+  './evacuation-map.css',
   './manifest.json',
   './assets/fonts/BeVietnamPro-Regular.ttf',
   './assets/fonts/Lora-Variable.ttf',
@@ -29,7 +29,14 @@ const APP_SHELL_FILES = [
   './js/mobile-controls.js',
   './js/map-camera.js',
   './js/voice-input.js',
-  './js/offline-fallback.js'
+  './js/offline-fallback.js',
+  './js/game.js',
+  './js/story.js',
+  './js/model.js',
+  './js/navigation.js',
+  './js/characters.js',
+  './js/voice-tts.js',
+  './js/evacuation-map.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -76,7 +83,7 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         }
         // Cache on-demand cho ảnh và tài nguyên tĩnh
-        if (req.url.match(/\.(png|jpg|jpeg|webp|svg|ttf|woff2)$/)) {
+        if (req.url.match(/\.(png|jpg|jpeg|webp|svg|ttf|woff2|css|js|json)$/)) {
           const responseToCache = networkResponse.clone();
           caches.open(ASSETS_CACHE).then((cache) => {
             cache.put(req, responseToCache);

@@ -453,22 +453,39 @@
     playClickSound();
 
     let replyText = 'Ừ, tớ sẽ đi cùng cô và các bạn.';
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
       const state = engine.getState();
       const res = await fetch('/api/sau-con-mua/npc-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           request_id: 'chat-' + Date.now(),
           stage_revision: state.stage_revision,
           player_text: text
         })
       });
+      clearTimeout(timeoutId);
       if (res.ok) {
         const data = await res.json();
         if (data.reply_text) replyText = data.reply_text;
+      } else {
+        throw new Error('Response not ok: ' + res.status);
       }
-    } catch (_) {}
+    } catch (_) {
+      clearTimeout(timeoutId);
+      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
+      if (fallback && typeof fallback.classifyNpc === 'function') {
+        const classified = fallback.classifyNpc(text);
+        if (classified && classified.reply_text) {
+          replyText = classified.reply_text;
+        } else if (classified && classified.intent === 'cooperate_safety') {
+          replyText = 'Cảm ơn bạn... Bạn nói đúng, mẹ chỉ cần mình bình an trở về. Mình sẽ không tiếc bức tranh nữa, mình đi cùng các bạn!';
+        }
+      }
+    }
 
     const npcMsgDiv = document.createElement('div');
     npcMsgDiv.className = 'chat-msg npc-msg';
