@@ -1,0 +1,57 @@
+/* ==========================================================================
+   OngdiaAI - Speech-to-Text Voice Input UI Stylesheet
+   ========================================================================== */
+
+.voice-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.voice-mic-btn {
+  background: #17282b;
+  border: 1px solid rgba(213, 189, 135, 0.4);
+  color: #d5bd87;
+  font-size: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+.voice-mic-btn:hover {
+  background: #233e3b;
+  border-color: #d5bd87;
+}
+
+.voice-mic-btn.listening {
+  background: #a8071a;
+  border-color: #ff4d4f;
+  color: #fff;
+  animation: micPulse 1.2s infinite ease-in-out;
+}
+
+.voice-mic-btn.voice-not-supported {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+@keyframes micPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(255, 77, 79, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0);
+  }
+}

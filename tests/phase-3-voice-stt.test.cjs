@@ -243,3 +243,13 @@ test('Task 1: VoiceInput vòng đời SpeechRecognition đầy đủ khi có h�
     global.window = origWindow;
   }
 });
+
+test('Task 2: web/voice-input.css tồn tại và chứa style chỉ báo ghi âm', () => {
+  const cssPath = path.resolve(__dirname, '../web/voice-input.css');
+  assert.ok(fs.existsSync(cssPath), 'voice-input.css phải tồn tại');
+  const css = fs.readFileSync(cssPath, 'utf8');
+  assert.ok(css.includes('.voice-mic-btn'), 'Phải có class .voice-mic-btn');
+  assert.ok(css.includes('.listening'), 'Phải có trạng thái .listening');
+  assert.ok(css.includes('@keyframes'), 'Phải có hiệu ứng nhấp nháy/sóng âm');
+});
+
