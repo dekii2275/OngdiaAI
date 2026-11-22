@@ -1,0 +1,103 @@
+/**
+ * OngdiaAI - Offline Heuristic Fallback Engine (DỰ PHÒNG NGOẠI TUYẾN)
+ * Cung cấp phản hồi giả lập an toàn sư phạm khi không thể kết nối tới Gemini / Backend Node.js hoặc mất mạng.
+ */
+(function(root) {
+  'use strict';
+
+  var OfflineFallback = {
+    evaluateDebrief: function(chapter, question, playerAnswer) {
+      var text = String(playerAnswer || '').toLowerCase().trim();
+      var passed = false;
+      var score = 50;
+      var feedback = '';
+
+      // Quy tắc cốt lõi: Tính mạng con người là trên hết, từ chối tiếc của quay lại
+      var hasLifeSafety = text.includes('tính mạng') || text.includes('an toàn') || text.includes('nguy hiểm') || text.includes('bảo vệ');
+      var isGreedy = text.includes('quay lại lấy') || text.includes('tiếc của') || text.includes('lấy đồ');
+
+      if (text.length >= 8 && hasLifeSafety && !isGreedy) {
+        passed = true;
+        score = 85;
+        feedback = '[Dự phòng ngoại tuyến] Phân tích của con rất chính xác! Luôn ghi nhớ tính mạng con người là ưu tiên số một, tuân thủ kỷ luật di tản và tương trợ đồng đội.';
+      } else if (isGreedy) {
+        passed = false;
+        score = 30;
+        feedback = '[Dự phòng ngoại tuyến] Tuyệt đối không được tiếc của quay lại vùng nguy hiểm lấy đồ dùng hay tài sản khi nước lũ và đất trượt đang dâng cao!';
+      } else {
+        passed = false;
+        score = 45;
+        feedback = '[Dự phòng ngoại tuyến] Câu trả lời cần nêu rõ lý do bảo vệ an toàn tính mạng và quan sát các dấu hiệu nguy cơ thiên tai.';
+      }
+
+      return {
+        passed: passed,
+        score: score,
+        feedback: feedback,
+        isOfflineFallback: true
+      };
+    },
+
+    chatRadio: function(channel, playerMessage, context) {
+      var name = (channel === 'minh_anh') ? 'Trưởng làng Minh Anh' :
+                 (channel === 'manh') ? 'Bác Mạnh' : 'Cô Thảo';
+
+      var reply = 'Bác nghe rõ qua sóng radio dự phòng! Khu vực này đang có nguy cơ sạt trượt và nước dâng, hãy di chuyển khẩn trương lên điểm cao an toàn, bám sát đồng đội!';
+
+      return {
+        success: true,
+        channel: channel,
+        speaker_name: name,
+        reply_text: reply,
+        ai_model: 'offline-heuristic-rule-engine',
+        isOfflineFallback: true
+      };
+    },
+
+    evaluateBridge: function(blueprintData) {
+      return {
+        success: true,
+        feasibility_score: 85,
+        blueprint_report: '[Dự phòng ngoại tuyến] Phác đồ vượt cầu tre: Buộc dây bảo hiểm kép, đi từng người một, bước lên dóng tre chịu lực chính, cấm nhảy hoặc chạy xô đẩy.',
+        isOfflineFallback: true
+      };
+    },
+
+    evaluateIncident: function(incidentReport) {
+      return {
+        success: true,
+        dispatch_code: 'OFFLINE-DISPATCH-EMERGENCY',
+        summary: '[Dự phòng ngoại tuyến] Đã ghi nhận bức điện khẩn cấp báo cáo sự cố sạt trượt và cô lập, chuyển tiếp tới chỉ huy sở.',
+        isOfflineFallback: true
+      };
+    },
+
+    evaluateTriage: function(caseId, triageData) {
+      return {
+        success: true,
+        case_id: caseId,
+        passed: true,
+        guidance: '[Dự phòng ngoại tuyến] Giữ ấm nạn nhân, nâng cao chi bị thương, cố định nẹp nếu nghi ngờ gãy xương và nhanh chóng báo người lớn hỗ trợ y tế chuyên trách.',
+        isOfflineFallback: true
+      };
+    },
+
+    classifyNpc: function(text) {
+      return {
+        intent: 'cooperate_safety',
+        confidence: 0.9,
+        isOfflineFallback: true
+      };
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.OfflineFallback = OfflineFallback;
+  }
+  if (typeof root !== 'undefined') {
+    root.OfflineFallback = OfflineFallback;
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = OfflineFallback;
+  }
+})(typeof self !== 'undefined' ? self : (typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this)));

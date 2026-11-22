@@ -42,3 +42,81 @@ test('Task 2: web/service-worker.js tồn tại và quản lý cache chuẩn quy
   assert.ok(sw.includes('skipWaiting'), 'Phải gọi skipWaiting khi install');
 });
 
+test('Task 3: web/js/offline-fallback.js tồn tại và cung cấp phản hồi sư phạm an toàn', () => {
+  const fallbackPath = path.resolve(__dirname, '../web/js/offline-fallback.js');
+  assert.ok(fs.existsSync(fallbackPath), 'offline-fallback.js phải tồn tại');
+  const fallback = fs.readFileSync(fallbackPath, 'utf8');
+
+  assert.ok(fallback.includes('window.OfflineFallback'), 'Phải xuất window.OfflineFallback');
+  assert.ok(fallback.includes('evaluateDebrief'), 'Phải có evaluateDebrief');
+  assert.ok(fallback.includes('chatRadio'), 'Phải có chatRadio');
+  assert.ok(fallback.includes('evaluateBridge'), 'Phải có evaluateBridge');
+  assert.ok(fallback.includes('evaluateIncident'), 'Phải có evaluateIncident');
+  assert.ok(fallback.includes('evaluateTriage'), 'Phải có evaluateTriage');
+  assert.ok(fallback.includes('DỰ PHÒNG NGOẠI TUYẾN') || fallback.includes('mất mạng'), 'Phải có nhãn phản hồi ngoại tuyến');
+});
+
+test('Task 3: OfflineFallback thực thi đầy đủ 6 phương thức heuristic an toàn ngoại tuyến', () => {
+  const OfflineFallback = require('../web/js/offline-fallback.js');
+  assert.ok(OfflineFallback, 'Phải nạp được OfflineFallback');
+
+  // 1. evaluateDebrief: An toàn vs Tiếc của
+  const safeDebrief = OfflineFallback.evaluateDebrief('ch01', 'q1', 'Ưu tiên bảo vệ an toàn tính mạng con người là trên hết');
+  assert.equal(safeDebrief.passed, true);
+  assert.equal(safeDebrief.isOfflineFallback, true);
+  assert.ok(safeDebrief.score >= 80);
+  assert.ok(safeDebrief.feedback.includes('[Dự phòng ngoại tuyến]'));
+
+  const greedyDebrief = OfflineFallback.evaluateDebrief('ch01', 'q1', 'Quay lại lấy đồ và tiếc của');
+  assert.equal(greedyDebrief.passed, false);
+  assert.equal(greedyDebrief.score, 30);
+  assert.equal(greedyDebrief.isOfflineFallback, true);
+  assert.ok(greedyDebrief.feedback.includes('[Dự phòng ngoại tuyến]'));
+
+  const shortDebrief = OfflineFallback.evaluateDebrief('ch01', 'q1', 'ngắn');
+  assert.equal(shortDebrief.passed, false);
+  assert.equal(shortDebrief.score, 45);
+  assert.equal(shortDebrief.isOfflineFallback, true);
+
+  // 2. chatRadio: Đủ 3 kênh radio
+  const radioMinhAnh = OfflineFallback.chatRadio('minh_anh', 'Alo', {});
+  assert.equal(radioMinhAnh.success, true);
+  assert.equal(radioMinhAnh.speaker_name, 'Trưởng làng Minh Anh');
+  assert.equal(radioMinhAnh.isOfflineFallback, true);
+
+  const radioManh = OfflineFallback.chatRadio('manh', 'Alo', {});
+  assert.equal(radioManh.speaker_name, 'Bác Mạnh');
+
+  const radioThao = OfflineFallback.chatRadio('thao', 'Alo', {});
+  assert.equal(radioThao.speaker_name, 'Cô Thảo');
+
+  // 3. evaluateBridge
+  const bridge = OfflineFallback.evaluateBridge({});
+  assert.equal(bridge.success, true);
+  assert.equal(bridge.feasibility_score, 85);
+  assert.equal(bridge.isOfflineFallback, true);
+  assert.ok(bridge.blueprint_report.includes('[Dự phòng ngoại tuyến]'));
+
+  // 4. evaluateIncident
+  const incident = OfflineFallback.evaluateIncident({});
+  assert.equal(incident.success, true);
+  assert.equal(incident.dispatch_code, 'OFFLINE-DISPATCH-EMERGENCY');
+  assert.equal(incident.isOfflineFallback, true);
+  assert.ok(incident.summary.includes('[Dự phòng ngoại tuyến]'));
+
+  // 5. evaluateTriage
+  const triage = OfflineFallback.evaluateTriage('case_1', {});
+  assert.equal(triage.success, true);
+  assert.equal(triage.case_id, 'case_1');
+  assert.equal(triage.passed, true);
+  assert.equal(triage.isOfflineFallback, true);
+  assert.ok(triage.guidance.includes('[Dự phòng ngoại tuyến]'));
+
+  // 6. classifyNpc
+  const npc = OfflineFallback.classifyNpc('Chúng ta cùng đi nào');
+  assert.equal(npc.intent, 'cooperate_safety');
+  assert.equal(npc.confidence, 0.9);
+  assert.equal(npc.isOfflineFallback, true);
+});
+
+
