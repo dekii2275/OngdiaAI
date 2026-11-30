@@ -52,6 +52,10 @@
   function triggerScreenShake(duration = 550) {
     const stage = $('stage');
     if (!stage) return;
+    if (window.FxQuality && !window.FxQuality.allowShake()) {
+      if (audio) audio.play('thunder');
+      return;
+    }
     stage.classList.remove('screen-shake');
     void stage.offsetWidth;
     stage.classList.add('screen-shake');
@@ -886,11 +890,19 @@
     }
 
     function loop() {
+      const density = window.FxQuality ? window.FxQuality.rainDensity() : 1;
+      if (density <= 0) {
+        ctx.clearRect(0, 0, w, h);
+        setTimeout(loop, 500);
+        return;
+      }
       ctx.clearRect(0, 0, w, h);
       ctx.strokeStyle = 'rgba(210, 230, 240, 0.28)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      for (const d of drops) {
+      const rainCount = Math.round(drops.length * density);
+      for (let i = 0; i < rainCount; i++) {
+        const d = drops[i];
         ctx.moveTo(d.x, d.y);
         ctx.lineTo(d.x + d.vx, d.y + d.l);
         d.x += d.vx;
@@ -993,6 +1005,7 @@
 
   // Ngữ cảnh bộ điều khiển cảm ứng: chỉ hiện D-pad trong mini-game WASD.
   function syncControls() {
+    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden);
     if (!window.MobileControls || !window.MobileControls.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
     else if (!$('modal').hidden) window.MobileControls.setContext('modal');

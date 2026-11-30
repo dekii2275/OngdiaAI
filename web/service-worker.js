@@ -4,7 +4,7 @@
  *
  * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const VERSION = '2026.12.1';
+const VERSION = '2026.12.2';
 const SHELL_CACHE = `ongdia-shell-${VERSION}`;
 const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
 const MAX_ASSET_ENTRIES = 150;
@@ -36,6 +36,7 @@ const APP_SHELL_FILES = [
   './js/journey.js',
   './js/audio.js',
   './js/mobile-viewport.js',
+  './js/fx-quality.js',
   './js/input-adapter.js',
   './js/mobile-controls.js',
   './js/map-camera.js',

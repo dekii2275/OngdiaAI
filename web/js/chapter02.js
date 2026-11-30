@@ -82,6 +82,7 @@
   }
 
   function syncControls() {
+    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden);
     const mc = window.MobileControls;
     if (!mc || !mc.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
@@ -1218,11 +1219,14 @@
     last = now;
     tick += dt;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!reduced()) {
+    const rainDensity = window.FxQuality ? window.FxQuality.rainDensity() : 1;
+    if (!reduced() && rainDensity > 0) {
       ctx.strokeStyle = '#d7e9e230';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (const d of drops) {
+      const rainCount = Math.round(drops.length * rainDensity);
+      for (let i = 0; i < rainCount; i++) {
+        const d = drops[i];
         d.y += d.v * dt;
         d.x -= d.v * .2 * dt;
         if (d.y > canvas.height) {

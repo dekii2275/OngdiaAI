@@ -60,6 +60,7 @@
   function dispatch(action, renderNow = true) { state = Model.step(state, action); save(); if (renderNow) render(); }
   function toast(text) { clearTimeout(toastTimer); $('toast').textContent = text; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3800); }
   function syncControls() {
+    if (window.FxQuality) window.FxQuality.setPaused(!!modal);
     if (!window.MobileControls || !window.MobileControls.setContext) return;
     if (!active) window.MobileControls.setContext('title');
     else if (modal) window.MobileControls.setContext('modal');
@@ -682,9 +683,12 @@
       if (elapsedCarry > 1) { state.elapsed += elapsedCarry; elapsedCarry = 0; sound.ambience(state.SafeTime, state.elapsed, state.phase); }
     }
     rainCtx.clearRect(0, 0, rainWidth, rainHeight);
-    if (!state.settings.reducedMotion) {
+    const rainDensity = window.FxQuality ? window.FxQuality.rainDensity() : 1;
+    if (!state.settings.reducedMotion && rainDensity > 0) {
       rainCtx.strokeStyle = '#c9dfe15e'; rainCtx.lineWidth = 1;
-      for (const drop of drops) {
+      const rainCount = Math.round(drops.length * rainDensity);
+      for (let i = 0; i < rainCount; i++) {
+        const drop = drops[i];
         drop.y = (drop.y + delta * drop.speed * .8) % 1;
         const visible = state.location === 'exterior' || (state.location === 'classroom' ? drop.x < .27 || drop.x > .92 : drop.x > .19 && drop.x < .7 || drop.x > .85);
         if (!visible) continue;
