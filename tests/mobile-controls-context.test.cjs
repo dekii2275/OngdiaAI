@@ -81,3 +81,11 @@ test('Mọi chương gọi setContext', () => {
     assert.ok(src.includes("MobileControls.setContext('modal')"), `${f} thiếu setContext('modal')`);
   }
 });
+
+test('Mini-game có nút riêng thì ẩn D-pad', () => {
+  for (const f of ['chapter02.js', 'chapter03.js', 'chapter04.js', 'chapter05.js']) {
+    const src = read('web/js/' + f);
+    assert.ok(!src.includes("setContext('minigame')"), `${f} không được gọi setContext('minigame') khi panel đã có nút riêng`);
+    assert.ok(src.includes("MobileControls.setContext('modal')"), `${f} phải báo 'modal' khi panel mini-game mở`);
+  }
+});

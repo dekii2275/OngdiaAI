@@ -1134,7 +1134,6 @@
   function syncControls() {
     if (!window.MobileControls || !window.MobileControls.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
-    else if (!$('modal').hidden && $('gate-step')) window.MobileControls.setContext('minigame');
     else if (!$('modal').hidden) window.MobileControls.setContext('modal');
     else if (!$('dialogue').hidden) window.MobileControls.setContext('dialogue');
     else window.MobileControls.setContext('browse');

@@ -85,7 +85,6 @@
     const mc = window.MobileControls;
     if (!mc || !mc.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
-    else if (!$('modal').hidden && $('hold-cross')) window.MobileControls.setContext('minigame');
     else if (!$('modal').hidden) window.MobileControls.setContext('modal');
     else if (!$('dialogue').hidden) window.MobileControls.setContext('dialogue');
     else window.MobileControls.setContext('browse');
