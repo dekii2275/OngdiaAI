@@ -81,6 +81,15 @@
     toastUntil = performance.now() + 4200;
   }
 
+  function syncControls() {
+    const mc = window.MobileControls;
+    if (!mc || !mc.setContext) return;
+    if (!s.started) window.MobileControls.setContext('title');
+    else if (!$('modal').hidden && $('hold-cross')) window.MobileControls.setContext('minigame');
+    else if (!$('modal').hidden) window.MobileControls.setContext('modal');
+    else if (!$('dialogue').hidden) window.MobileControls.setContext('dialogue');
+    else window.MobileControls.setContext('browse');
+  }
   const free = () => s.started && $('dialogue').hidden && $('modal').hidden && !s.complete;
 
   function objective() {
@@ -199,12 +208,14 @@
     queue = lines.slice();
     afterDialogue = done || null;
     $('dialogue').hidden = false;
+    syncControls();
     advance();
   }
 
   function advance() {
     if (!queue.length) {
       $('dialogue').hidden = true;
+      syncControls();
       const done = afterDialogue;
       afterDialogue = null;
       done?.();
@@ -249,6 +260,7 @@
     if (!s.visited.includes(s.scene)) s.visited.push(s.scene);
     s.settings.reduced ||= matchMedia('(prefers-reduced-motion: reduce)').matches;
     $('intro').hidden = true;
+    syncControls();
     render();
     save();
     audio.setEnabled(s.settings.sound);
@@ -338,6 +350,7 @@
     target = null;
     $('panel').innerHTML = `<div class="panel-top"><small>CHƯƠNG 02 · BA CON ĐƯỜNG</small>${closable ? '<button id="close-panel" aria-label="Đóng bảng">Đóng ×</button>' : ''}</div><h2>${title}</h2>${html}`;
     $('modal').hidden = false;
+    syncControls();
     $('close-panel')?.addEventListener('click', closePanel);
     $('panel').focus();
   }
@@ -345,9 +358,11 @@
   function closePanel() {
     if (s.complete) {
       $('modal').hidden = true;
+      syncControls();
       return;
     }
     $('modal').hidden = true;
+    syncControls();
     modalReturn?.focus();
   }
 
@@ -1099,7 +1114,7 @@
     }, null)?.p;
   }
 
-  $('interact').onclick = () => {
+  const interactNearest = () => {
     if (free()) {
       const p = near();
       if (p) interact(p);
@@ -1151,7 +1166,7 @@
       target = null;
     }
     if (e.repeat) return;
-    if (k === 'e') $('interact').click();
+    if (k === 'e') interactNearest();
     if (k === 'm') showMap();
     if (k === 'j') showJournal();
   });
@@ -1166,20 +1181,28 @@
     } else if (s.started) audio.start();
   });
 
-  document.querySelectorAll('[data-key]').forEach(b => {
-    b.onpointerdown = e => {
-      e.preventDefault();
-      if (free()) {
-        target = null;
-        held.add(b.dataset.key);
-        b.setPointerCapture(e.pointerId);
+  if (window.MobileControls) {
+    window.MobileControls.mount(document.body);
+    window.MobileControls.setMode('no_radio');
+    window.MobileControls.setContext('title');
+  }
+  if (window.InputAdapter) {
+    const A = window.InputAdapter.ACTIONS;
+    const keyFor = { [A.LEFT]: 'ArrowLeft', [A.UP]: 'ArrowUp', [A.DOWN]: 'ArrowDown', [A.RIGHT]: 'ArrowRight' };
+    window.InputAdapter.onActionChange((action, isActive) => {
+      const key = keyFor[action];
+      if (key) {
+        if (isActive) {
+          if (free() || $('hold-cross')) { target = null; held.add(key); }
+        } else {
+          held.delete(key);
+          if (s.started) save();
+        }
+      } else if (action === A.INTERACT && isActive) {
+        interactNearest();
       }
-    };
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
-      held.delete(b.dataset.key);
-      save();
-    };
-  });
+    });
+  }
 
   const canvas = $('rain'), ctx = canvas.getContext('2d');
   let drops = [];

@@ -1116,10 +1116,31 @@
     });
   }
 
+  // Ngữ cảnh bộ điều khiển cảm ứng: chỉ hiện D-pad trong mini-game WASD.
+  function syncControls() {
+    if (!window.MobileControls || !window.MobileControls.setContext) return;
+    if (!s.started) window.MobileControls.setContext('title');
+    else if (!$('modal').hidden && $('bridge-step')) window.MobileControls.setContext('minigame');
+    else if (!$('modal').hidden) window.MobileControls.setContext('modal');
+    else if (!$('dialogue').hidden) window.MobileControls.setContext('dialogue');
+    else window.MobileControls.setContext('browse');
+  }
+
+  function watchControlContext() {
+    syncControls();
+    if (typeof MutationObserver !== 'function') return;
+    const observer = new MutationObserver(syncControls);
+    for (const id of ['modal', 'dialogue', 'intro']) {
+      if ($(id)) observer.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+    }
+    if ($('panel')) observer.observe($('panel'), { childList: true });
+  }
+
   function init() {
     if (window.MobileControls) {
       window.MobileControls.mount(document.body);
     }
+    watchControlContext();
     if (window.InputAdapter) {
       window.InputAdapter.onActionChange((action, isActive) => {
         const dirMap = {
@@ -1178,6 +1199,7 @@
       $('intro').hidden = true;
     }
     render();
+    syncControls();
   }
 
   if (document.readyState === 'loading') {

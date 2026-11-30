@@ -59,6 +59,13 @@
   }
   function dispatch(action, renderNow = true) { state = Model.step(state, action); save(); if (renderNow) render(); }
   function toast(text) { clearTimeout(toastTimer); $('toast').textContent = text; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3800); }
+  function syncControls() {
+    if (!window.MobileControls || !window.MobileControls.setContext) return;
+    if (!active) window.MobileControls.setContext('title');
+    else if (modal) window.MobileControls.setContext('modal');
+    else if (state.dialogue) window.MobileControls.setContext('dialogue');
+    else window.MobileControls.setContext(canMove() ? 'explore' : 'browse');
+  }
   function showPanel(type, html, closable = true, wide = false) {
     modal?.cleanup?.();
     stopWalking(); modal = { type, closable, previousFocus: document.activeElement };
@@ -68,6 +75,7 @@
     $('overlay').hidden = false;
     $('panel').setAttribute('aria-label', $('panel').querySelector('h2')?.textContent || 'Tương tác');
     $('panel').querySelector('.close')?.addEventListener('click', closePanel);
+    syncControls();
     requestAnimationFrame(() => { $('panel').querySelector(type === 'route' ? '#route-start' : 'button:not(.close):not(:disabled)')?.focus({ preventScroll: true }); });
   }
   function closePanel() {
@@ -78,7 +86,7 @@
     if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     render();
   }
-  function forceClosePanel() { modal?.cleanup?.(); modal = null; $('overlay').hidden = true; $('panel').innerHTML = ''; }
+  function forceClosePanel() { modal?.cleanup?.(); modal = null; $('overlay').hidden = true; $('panel').innerHTML = ''; syncControls(); }
   function setDialogue(id) { stopWalking(); forceClosePanel(); dispatch({ type: 'DIALOGUE', id }); playLine(); }
   function playLine() {
     const line = currentLine();
@@ -234,6 +242,7 @@
     sound.ambience(state.SafeTime, state.elapsed, state.phase);
     $('near-label').hidden = true;
     if (state.phase === 'complete' && active && !modal) showResults();
+    syncControls();
   }
   function walkTo(destination, id = null) {
     const location = state.location === 'hallway' ? 'hallway' : 'classroom';
@@ -790,11 +799,6 @@
   window.addEventListener('blur', () => { held.clear(); save(); });
   window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { held.clear(); save(); sound.ctx?.suspend(); } else if (active) sound.start(); });
-  document.querySelectorAll('[data-move]').forEach(button => {
-    button.onpointerdown = event => { event.preventDefault(); if (canMove()) { target = null; $('walk-marker').hidden = true; held.add(button.dataset.move); button.setPointerCapture(event.pointerId); } };
-    button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => held.delete(button.dataset.move);
-  });
-  $('touch-interact').onclick = () => { if (canMove()) { const near = nearestSpot(); if (near) interact(near.id); } };
   window.addEventListener('resize', resizeRain); new ResizeObserver(resizeRain).observe($('stage'));
   function updateJourneyTitle(){
     const raw=window.StoryJourney.read(window.StoryJourney.keys.chapter02);

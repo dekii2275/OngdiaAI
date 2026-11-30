@@ -6,6 +6,7 @@
   'use strict';
 
   var rootEl = null;
+  var currentContext = 'title';
 
   var MobileControls = {
     mount: function(targetContainer) {
@@ -38,6 +39,21 @@
 
       (targetContainer || doc.body).appendChild(rootEl);
       this.bindTouchEvents();
+      currentContext = 'title';
+      rootEl.hidden = true;
+    },
+
+    isTouchDevice: function() {
+      try {
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      } catch (err) { return false; }
+    },
+
+    setContext: function(ctx) {
+      currentContext = ctx;
+      if (!rootEl) return;
+      if (this.isTouchDevice() && (ctx === 'explore' || ctx === 'minigame')) this.show();
+      else this.hide();
     },
 
     bindTouchEvents: function() {
@@ -107,6 +123,7 @@
           rootEl.parentNode.removeChild(rootEl);
         }
         rootEl = null;
+        currentContext = 'title';
       }
     }
   };
