@@ -60,7 +60,7 @@ test('both bundled font families cover every Vietnamese vowel and tone, uppercas
   for (const vowel of vowels) for (const mark of marks) characters += (vowel + mark).normalize('NFC');
   characters += characters.toUpperCase();
   for (const filename of ['BeVietnamPro-Regular.ttf', 'BeVietnamPro-SemiBold.ttf', 'Lora-Variable.ttf']) {
-    const font = fs.readFileSync(path.join(web, 'assets/fonts', filename));
+    const font = fs.readFileSync(path.join(__dirname, '..', 'art-source', 'fonts', filename));
     for (const character of new Set(characters)) assert.ok(hasGlyph(font, character.codePointAt(0)), filename + ': missing ' + character);
   }
 });
