@@ -84,3 +84,28 @@ test('CORS preflight cho API khi có ALLOWED_ORIGIN', async () => {
     delete process.env.ALLOWED_ORIGIN;
   }
 });
+
+test('Nén được cache: hai lần gọi trả cùng body và dùng lại bộ nhớ đệm', async () => {
+  const { serveStatic } = require('../server.js');
+  for (const enc of ['gzip', 'br']) {
+    const a = await get('/web/js/game.js', { 'accept-encoding': enc });
+    const size = serveStatic._cacheSize();
+    const b = await get('/web/js/game.js', { 'accept-encoding': enc });
+    assert.deepEqual(a.body, b.body);
+    assert.equal(serveStatic._cacheSize(), size, 'lần hai không thêm mục cache mới');
+    assert.ok(size > 0);
+  }
+});
+
+test('Đường dẫn chứa %00 trả 400 và server vẫn phục vụ tiếp', async () => {
+  const bad = await get('/web/x%00.js');
+  assert.equal(bad.status, 400);
+  const ok = await get('/web/index.html');
+  assert.equal(ok.status, 200);
+});
+
+test('Không thoát khỏi web/ bằng %2e%2e', async () => {
+  const res = await get('/web/%2e%2e/server.js');
+  assert.ok([403, 404].includes(res.status));
+  assert.notEqual(res.body.toString().slice(0, 20), "const http = require");
+});
