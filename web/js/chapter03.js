@@ -499,7 +499,7 @@
             🚶‍♂️🦯
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#8aa098;margin-top:4px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8aa098;margin-top:4px">
           <span style="color:#52c41a">★ GỜ ĐÁ TRÁI (AN TOÀN) ★</span>
           <span style="color:#e76f51">⚠️ VŨNG BÙN LÚN (NGẬP GỐI) ⚠️</span>
           <span style="color:#52c41a">★ GỜ ĐÁ PHẢI (AN TOÀN) ★</span>

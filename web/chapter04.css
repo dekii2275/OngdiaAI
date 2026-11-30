@@ -532,6 +532,7 @@ kbd {
 
 @media (max-width: 760px) {
   .header-controls { gap: 8px; }
+  .brand small { display: none; }
   .header-controls .label { display: none; }
   .header-controls button { min-width: 44px; min-height: 44px; padding: 0 10px; margin-left: 0 !important; }
 }

@@ -530,7 +530,7 @@
           </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#8aa098;margin-top:6px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8aa098;margin-top:6px">
           <span>Bờ xuất phát (Trạm sơ tán)</span>
           <span style="color:#e76f51">⚠️ Vùng xoáy mạn phải (Zone 3)</span>
           <span style="color:#52c41a">Mố đá bờ an toàn</span>

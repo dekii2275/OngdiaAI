@@ -385,7 +385,7 @@
           </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#8aa098;margin-top:6px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8aa098;margin-top:6px">
           <span>Sườn dốc cuối cùng (+175m)</span>
           <span style="color:#ffd591">Nắng mai rạng rỡ ☀️</span>
           <span style="color:#52c41a">Điểm sơ tán số 1 (+180m)</span>
@@ -997,7 +997,7 @@
           <span class="cert-badge">🛡️ Sơ Cứu Chuẩn Chữ Thập Đỏ</span>
           <span class="cert-badge">🌟 Chiến Sĩ Xuất Sắc 5 Chương</span>
         </div>
-        <p style="font-size:11px;color:#9eb1a4;margin-top:14px">
+        <p style="font-size:12px;color:#9eb1a4;margin-top:14px">
           <em>Xác nhận bởi Trưởng làng Minh Anh & Cô giáo chủ nhiệm Nguyễn Thị Thảo</em>
         </p>
       </div>

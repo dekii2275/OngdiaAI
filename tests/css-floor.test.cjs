@@ -15,15 +15,43 @@ function listCss(dir) {
   return out;
 }
 
+// Chữ trang trí vẽ trong lớp `.props` (aria-hidden) của web/styles.css co giãn theo cảnh,
+// không phải chữ UI đọc được nên được miễn sàn 12px. Chỉ miễn đúng các selector này.
+const DECORATIVE_PROP_SELECTORS = new Set([
+  '.wall-clock span',
+  '.wall-poster',
+  '.wall-poster.timetable',
+]);
+
 test('Không có font-size px nhỏ hơn 12 trong CSS', () => {
   const bad = [];
   for (const file of listCss(webDir)) {
     const css = fs.readFileSync(file, 'utf8');
-    for (const m of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) {
-      if (parseFloat(m[1]) < 12) bad.push(`${path.relative(webDir, file)}:${m[1]}`);
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selector = rule[1].trim();
+      if (DECORATIVE_PROP_SELECTORS.has(selector)) continue;
+      for (const m of rule[2].matchAll(/font(?:-size)?:\s*(?:[a-z0-9 ]*\s)?(\d+(?:\.\d+)?)px/g)) {
+        if (parseFloat(m[1]) < 12) bad.push(`${path.relative(webDir, file)}:${selector}:${m[1]}`);
+      }
     }
   }
   assert.deepEqual(bad, [], `Cỡ chữ dưới 12px: ${bad.join(', ')}`);
+});
+
+test('Không có font-size inline nhỏ hơn 12px trong JS (trừ chữ trang trí của props hành lang)', () => {
+  // game.js: chú thích "Chậu cây ngã" và dải hành lang nằm trong `.prop` của lớp #props aria-hidden.
+  const decorativeLines = { 'game.js': [/hallway-obstacle/, /hallway-runner/] };
+  const bad = [];
+  for (const name of fs.readdirSync(path.join(webDir, 'js')).filter((n) => n.endsWith('.js'))) {
+    const lines = fs.readFileSync(path.join(webDir, 'js', name), 'utf8').split(String.fromCharCode(10));
+    lines.forEach((line, i) => {
+      if ((decorativeLines[name] || []).some((re) => re.test(line))) return;
+      for (const m of line.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) {
+        if (parseFloat(m[1]) < 12) bad.push(`${name}:${i + 1}:${m[1]}`);
+      }
+    });
+  }
+  assert.deepEqual(bad, [], `font-size inline dưới 12px: ${bad.join(', ')}`);
 });
 
 test('Không còn banner xoay ngang', () => {

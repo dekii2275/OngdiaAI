@@ -696,7 +696,7 @@
             🏃‍♂️🏃‍♀️🚶‍♂️
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#8aa098;margin-top:4px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8aa098;margin-top:4px">
           <span>← Mạn trái (Sông lũ)</span>
           <span style="color:var(--gold)">★ TIM CẦU AN TOÀN ★</span>
           <span>Mạn phải (Vách suối) →</span>
