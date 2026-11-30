@@ -103,7 +103,7 @@
 
     $('spots').hidden = !s.started;
     $('scene-name').textContent = scene.name;
-    $('landscape').style.backgroundImage = `url('assets/chapter04/${scene.art}.webp')`;
+    $('landscape').style.backgroundImage = `url('${AssetPath.bg('assets/chapter04/' + scene.art + '.webp')}')`;
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
     $('progress').textContent = `${s.solved.length}/4 câu đố · Minh: ${s.minhSaved ? '✓ Đã cứu' : 'Đang khóc'}`;
@@ -232,7 +232,7 @@
       </div>
       <h2>Trò chuyện với Bạn Minh (AI Gemini)</h2>
       <div style="display:flex;gap:16px;margin:16px 0;align-items:center;background:#0c1e22;padding:12px;border:1px solid var(--line);border-radius:8px">
-        <img src="assets/characters/minh/idle.png" style="width:70px;height:85px;object-fit:cover;border-radius:4px" alt="Minh">
+        <img src="assets/characters/minh/idle.webp" style="width:70px;height:85px;object-fit:cover;border-radius:4px" alt="Minh">
         <p style="margin:0;font-size:13px;line-height:1.7" id="minh-bubble">
           "Bức tranh vẽ mẹ của mình vẫn để ở ngăn bàn trường... Mình muốn quay lại lấy... Mẹ đã vất vả vì mình nhiều lắm..."
         </p>
@@ -727,7 +727,7 @@
     $('speaker').textContent = speaker;
     $('line').textContent = text;
     const pKey = portraits[speaker] || 'ban';
-    $('portrait').src = `assets/characters/${pKey}/idle.png`;
+    $('portrait').src = `assets/characters/${pKey}/idle.webp`;
     $('portrait').alt = speaker;
 
     if (text.startsWith('[Bộ đàm') && audio) audio.play('radio');

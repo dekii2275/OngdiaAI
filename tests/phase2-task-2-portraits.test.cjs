@@ -5,9 +5,9 @@ const path = require('node:path');
 
 test('Phase 2 Task 2: 9 file chân dung biểu cảm nhân vật phải tồn tại và có kích thước hợp lệ', () => {
   const portraits = [
-    'an_neutral.png', 'an_worried.png', 'an_relieved.png',
-    'minh_neutral.png', 'minh_worried.png', 'minh_relieved.png',
-    'teacher_neutral.png', 'teacher_encouraging.png', 'teacher_serious.png'
+    'an_neutral.webp', 'an_worried.webp', 'an_relieved.webp',
+    'minh_neutral.webp', 'minh_worried.webp', 'minh_relieved.webp',
+    'teacher_neutral.webp', 'teacher_encouraging.webp', 'teacher_serious.webp'
   ];
   for (const p of portraits) {
     const fullPath = path.resolve(__dirname, '../web/assets/sau-con-mua/portraits', p);

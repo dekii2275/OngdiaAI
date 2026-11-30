@@ -261,7 +261,7 @@
     if (!els.speakerAvatar) return;
     const cid = charId || 'teacher';
     const emo = emotion || 'neutral';
-    els.speakerAvatar.src = `assets/sau-con-mua/portraits/${cid}_${emo}.png`;
+    els.speakerAvatar.src = `assets/sau-con-mua/portraits/${cid}_${emo}.webp`;
   }
 
   function renderDialogue(speaker, text, charId, emotion) {

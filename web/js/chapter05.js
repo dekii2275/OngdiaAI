@@ -82,7 +82,7 @@
     $('scene-name').textContent = scene.name;
     const landscape = $('landscape');
     if (landscape) {
-      landscape.style.backgroundImage = `url('assets/chapter05/${scene.art}.webp')`;
+      landscape.style.backgroundImage = `url('${AssetPath.bg('assets/chapter05/' + scene.art + '.webp')}')`;
       landscape.style.backgroundPosition = scene.position || 'center';
       landscape.classList.remove('sunrise-glow', 'hearth-fire');
       if (s.scene === 'summit_gate') landscape.classList.add('sunrise-glow');
@@ -215,7 +215,7 @@
     $('speaker').textContent = speaker;
     $('line').textContent = text;
     const pKey = portraits[speaker] || 'ban';
-    $('portrait').src = `assets/characters/${pKey}/idle.png`;
+    $('portrait').src = `assets/characters/${pKey}/idle.webp`;
     $('portrait').alt = speaker;
 
     if (window.VoiceTTS?.isEnabled?.()) {

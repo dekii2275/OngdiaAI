@@ -12,7 +12,7 @@ test('Task 1: web/manifest.json tồn tại và được khai báo đúng chuẩ
   assert.equal(manifest.short_name, 'Cơn Mưa Lớn');
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.icons && manifest.icons.length >= 2, 'Phải có tối thiểu 2 cỡ icon');
-  assert.ok(manifest.icons.some(i => i.src === 'assets/characters/ban/portrait.png'), 'Phải dùng icon portrait.png vuông');
+  assert.ok(manifest.icons.some(i => i.src === 'assets/characters/ban/portrait.webp'), 'Phải dùng icon portrait.webp vuông');
 });
 
 test('Task 1: Cả 6 file HTML đều liên kết manifest.json', () => {

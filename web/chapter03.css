@@ -409,3 +409,8 @@ kbd {
   display: block;
   margin-bottom: 6px;
 }
+@media (max-width: 900px) {
+  #landscape {
+    background-image: url('assets/chapter03/ridge_entry-m.webp');
+  }
+}

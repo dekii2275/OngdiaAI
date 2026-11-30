@@ -36,8 +36,8 @@ test('Subtask 3.2: Thư mục web/assets/chapter04/ chứa đủ 4 ảnh nền c
 });
 
 test('Subtask 3.2: Sprite nhân vật bạn Minh tồn tại đầy đủ', () => {
-  const idle = path.resolve(__dirname, '../web/assets/characters/minh/idle.png');
-  const portrait = path.resolve(__dirname, '../web/assets/characters/minh/portrait.png');
-  assert.ok(fs.existsSync(idle), 'Thiếu minh/idle.png');
-  assert.ok(fs.existsSync(portrait), 'Thiếu minh/portrait.png');
+  const idle = path.resolve(__dirname, '../web/assets/characters/minh/idle.webp');
+  const portrait = path.resolve(__dirname, '../web/assets/characters/minh/portrait.webp');
+  assert.ok(fs.existsSync(idle), 'Thiếu minh/idle.webp');
+  assert.ok(fs.existsSync(portrait), 'Thiếu minh/portrait.webp');
 });

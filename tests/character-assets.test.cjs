@@ -6,7 +6,7 @@ const { createHash } = require('node:crypto');
 const { cast, speakers } = require('../web/js/characters.js');
 const web = path.resolve(__dirname, '../web');
 
-test('five independent character models and all their poses have transparent PNG assets', () => {
+test('five independent character models and all their poses have transparent WebP assets', () => {
   assert.equal(Object.keys(cast).length, 5);
   const hashes = new Set();
   for (const [id, character] of Object.entries(cast)) {
@@ -15,9 +15,11 @@ test('five independent character models and all their poses have transparent PNG
     for (const source of [...Object.values(character.images), character.portrait]) {
       assert.ok(source.startsWith('assets/characters/' + character.folder + '/'));
       const png = fs.readFileSync(path.join(web, source));
-      assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', source);
-      assert.equal(png.readUInt8(25), 6, source + ' must preserve RGBA alpha');
-      assert.ok(png.readUInt32BE(16) >= 768 && png.readUInt32BE(20) >= 768, source + ' must be high resolution');
+      assert.equal(png.toString('ascii', 0, 4) + png.toString('ascii', 8, 12), 'RIFFWEBP', source);
+      assert.equal(png.toString('ascii', 12, 16), 'VP8X', source);
+      assert.ok(png[20] & 0x10, source + ' must preserve RGBA alpha');
+      const width = 1 + png.readUIntLE(24, 3), height = 1 + png.readUIntLE(27, 3);
+      assert.ok(width >= 256 && height >= 256, source + ' must be at least 256px (sized for mobile)');
       const hash = createHash('sha256').update(png).digest('hex');
       assert.ok(!hashes.has(hash), source + ' must be an independent asset');
       hashes.add(hash);

@@ -523,3 +523,8 @@ kbd {
   display: block;
   letter-spacing: 1px;
 }
+@media (max-width: 900px) {
+  #landscape {
+    background-image: url('assets/chapter04/village_outskirts-m.webp');
+  }
+}

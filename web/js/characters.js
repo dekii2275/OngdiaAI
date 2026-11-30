@@ -11,8 +11,8 @@
     worker: { name: 'Mạnh', folder: 'manh', height: 38, poses: ['idle'], ground: .982, crown: .01 }
   };
   for (const character of Object.values(cast)) {
-    character.portrait = root + character.folder + '/portrait.png';
-    character.images = Object.fromEntries(character.poses.map(pose => [pose, root + character.folder + '/' + pose + '.png']));
+    character.portrait = root + character.folder + '/portrait.webp';
+    character.images = Object.fromEntries(character.poses.map(pose => [pose, root + character.folder + '/' + pose + '.webp']));
   }
   const data = { cast, speakers: Object.fromEntries(Object.entries(cast).map(([id, character]) => [character.name, id])) };
   if (typeof module === 'object' && module.exports) module.exports = data;

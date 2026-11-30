@@ -100,7 +100,7 @@
     s.position.x = clampX(s.position.x);
     $('spots').hidden = !s.started;
     $('scene-name').textContent = scene.name;
-    $('landscape').style.backgroundImage = `url('assets/chapter02/${scene.art}.png')`;
+    $('landscape').style.backgroundImage = `url('${AssetPath.bg('assets/chapter02/' + scene.art + '.webp')}')`;
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
     $('progress').textContent = `${s.solved.length}/8 câu đố · ${s.clues.filter(id => id !== 'highroad-marker').length}/13 dấu hiệu`;
@@ -181,7 +181,7 @@
     $('party').style.left = s.position.x + '%';
     $('party').style.top = s.position.y + '%';
     $('party').hidden = !s.started;
-    document.querySelector('#party .girl').src = s.origin?.hasBear ? 'assets/characters/duyen/bear.png' : 'assets/characters/duyen/idle.png';
+    document.querySelector('#party .girl').src = s.origin?.hasBear ? 'assets/characters/duyen/bear.webp' : 'assets/characters/duyen/idle.webp';
     $('manh-world').hidden = !s.started || !['north', 'concrete', 'highroad', 'refuge'].includes(s.scene);
     $('scene-caption').hidden = !s.started;
     $('mission').hidden = !s.started;
@@ -212,7 +212,7 @@
     const [who, text] = queue.shift();
     $('speaker').textContent = who.toUpperCase() + (text.startsWith('[Bộ đàm') ? ' · BỘ ĐÀM' : '');
     $('line').textContent = text;
-    $('portrait').src = `assets/characters/${portraits[who] || 'thao'}/portrait.png`;
+    $('portrait').src = `assets/characters/${portraits[who] || 'thao'}/portrait.webp`;
     if (text.startsWith('[Bộ đàm')) audio.play('radio');
     if (window.VoiceTTS?.isEnabled?.()) {
       window.VoiceTTS.speak(who, text);
@@ -1244,7 +1244,7 @@
     $('party').classList.toggle('walking', moving && !reduced());
     const pose = moving && !reduced() ? (Math.floor(tick * 7) % 2 ? 'walk-1' : 'walk-2') : 'idle';
     if ($('player').dataset.pose !== pose) {
-      $('player').src = `assets/characters/ban/${pose}.png`;
+      $('player').src = `assets/characters/ban/${pose}.webp`;
       $('player').dataset.pose = pose;
     }
     if (moving) moveDirty = true;

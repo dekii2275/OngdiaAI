@@ -16,7 +16,7 @@
       path: 'M850 253 C864 236 881 225 900 231 C927 239 948 247 973 252 C990 252 995 235 1012 226 L1045 212',
       end: [1045, 212], arrowAt: [959, 248] }
   ];
-  const image = '../map/background%20%2B%20nh%C3%A0.png';
+  const image = window.AssetPath ? window.AssetPath.bg('assets/village-map.webp') : 'assets/village-map.webp';
   const svg = () => `<svg class="village-map" viewBox="0 0 1536 1024" role="group" aria-label="Bản đồ làng: trường ở chân núi, cầu đá qua suối và điểm tập kết trên núi cao">
     <defs>
       <filter id="map-label-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0b211e" flood-opacity=".45"/></filter>
