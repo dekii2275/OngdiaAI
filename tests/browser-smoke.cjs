@@ -66,13 +66,13 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   } };
   async function verifyHandoff(hasBear){
     const before=await readState();
-    await click('#next-chapter');await wait(600);
+    await click('#next-chapter');for(let i=0;i<200&&!(await evaluate("location.pathname.endsWith('chapter02.html')&&!!document.querySelector('#intro')").catch(()=>false));i++)await wait(100);await wait(300);
     assert.equal(await evaluate("document.querySelector('#intro').hidden"),true,'chapter link enters the story without a second title screen');
     const linked=await evaluate("JSON.parse(localStorage.getItem('ongdia.chapter02.v2'))");
     assert.equal(linked.origin.id,before.runId);assert.equal(linked.origin.hasBear,hasBear);
     assert.equal(linked.scene,'gate');assert.equal(linked.started,true);
     assert.equal(linked.settings.sound,before.settings.sound);assert.equal(linked.settings.reduced,before.settings.reducedMotion);
-    assert.equal(await evaluate("document.querySelector('#party .girl').src.endsWith('/bear.png')"),hasBear);
+    assert.equal(await evaluate("document.querySelector('#party .girl').src.endsWith('/bear.webp')"),hasBear);
     assert.match(await evaluate("document.querySelector('#line').textContent"),/Gấu/);
     await evaluate("(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()));})()");
     await screenshot(hasBear?'handoff-with-bear':'handoff-without-bear');await drain();

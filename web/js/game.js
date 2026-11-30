@@ -628,7 +628,7 @@
     ctx.drawImage(image, (canvas.width - width) / 2, canvas.height - height, width, height);
   }
   async function loadAssets() {
-    const loads = Object.entries(Characters.castFor(['boy', 'girl', 'teacher'])).flatMap(([id, character]) => {
+    const loads = Object.entries(Characters.castFor(['boy', 'girl', 'teacher', 'chief', 'worker'])).flatMap(([id, character]) => {
       assets[id] = {};
       return Object.entries({ ...character.images, portrait: character.portrait }).map(async ([pose, filename]) => {
         const image = new Image(); image.src = filename;

@@ -101,9 +101,18 @@ test('castFor chỉ trả nhân vật được yêu cầu', () => {
   assert.deepEqual(castFor(['nope']), {});
 });
 
-test('Chương 01 không nạp Bác Mạnh và Trưởng làng', () => {
-  const src = fs.readFileSync(path.join(web, 'js/game.js'), 'utf8');
-  assert.ok(src.includes("castFor(['boy', 'girl', 'teacher'])"), 'game.js chưa dùng castFor cho chương 1');
+test('Chương 01 nạp đủ nhân vật có thoại trong story.js', () => {
+  const { cast } = require('../web/js/characters.js');
+  const story = fs.readFileSync(path.join(web, 'js/story.js'), 'utf8');
+  const game = fs.readFileSync(path.join(web, 'js/game.js'), 'utf8');
+  const speakers = new Set([...story.matchAll(/\b(?:line|R)\('([^']+)'/g)].map(m => m[1]));
+  const keyByName = Object.fromEntries(Object.entries(cast).map(([id, c]) => [c.name, id]));
+  const passed = game.match(/castFor\(\[([^\]]*)\]\)/);
+  assert.ok(passed, 'game.js chưa dùng castFor cho chương 1');
+  const ids = [...passed[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const needed = [...speakers].filter(name => keyByName[name]).map(name => keyByName[name]);
+  assert.ok(needed.includes('chief') && needed.includes('worker'), 'không tìm thấy người nói có chân dung');
+  for (const id of needed) assert.ok(ids.includes(id), `castFor của game.js thiếu ${id}`);
 });
 
 test('Chương 02–05 tải trước ảnh cảnh liền kề', () => {
