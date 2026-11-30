@@ -1,9 +1,13 @@
 /**
  * OngdiaAI - Service Worker
- * Cache App Shell & Tài nguyên tĩnh; Bỏ qua POST API
+ * Cache phiên bản hóa; chiến lược theo loại tài nguyên; bỏ qua POST/API.
+ *
+ * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const SHELL_CACHE = 'ongdia-shell-v1';
-const ASSETS_CACHE = 'ongdia-chapters-v1';
+const VERSION = '2026.12.0';
+const SHELL_CACHE = `ongdia-shell-${VERSION}`;
+const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
+const MAX_ASSET_ENTRIES = 150;
 
 const APP_SHELL_FILES = [
   './index.html',
@@ -13,6 +17,10 @@ const APP_SHELL_FILES = [
   './chapter05.html',
   './sau-con-mua.html',
   './styles.css',
+  './chapter02.css',
+  './chapter03.css',
+  './chapter04.css',
+  './chapter05.css',
   './typography.css',
   './mobile-layout.css',
   './mobile-controls.css',
@@ -20,6 +28,8 @@ const APP_SHELL_FILES = [
   './radio-ai.css',
   './evacuation-map.css',
   './manifest.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
   './assets/fonts/BeVietnamPro-Regular.ttf',
   './assets/fonts/Lora-Variable.ttf',
   './js/journey.js',
@@ -36,66 +46,100 @@ const APP_SHELL_FILES = [
   './js/navigation.js',
   './js/characters.js',
   './js/voice-tts.js',
-  './js/evacuation-map.js'
+  './js/evacuation-map.js',
+  './js/asset-path.js',
+  './js/chapter02.js',
+  './js/chapter02-data.js',
+  './js/chapter02-puzzles.js',
+  './js/chapter03.js',
+  './js/chapter03-data.js',
+  './js/chapter03-puzzles.js',
+  './js/chapter04.js',
+  './js/chapter04-data.js',
+  './js/chapter04-puzzles.js',
+  './js/chapter05.js',
+  './js/chapter05-data.js',
+  './js/chapter05-puzzles.js',
+  './js/radio-ai.js'
 ];
 
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => {
-      return cache.addAll(APP_SHELL_FILES);
-    }).catch((err) => {
-      console.warn('[SW] Cache App Shell warning:', err);
-    })
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== SHELL_CACHE && key !== ASSETS_CACHE) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-
-  // 1. Không bao giờ cache POST request hoặc các tuyến API
-  if (event.request.method !== 'GET' || req.url.includes('/api/')) {
-    return;
+function strategyFor(url, method, accept) {
+  // Không bao giờ cache request không phải GET (vd POST) hoặc tuyến API
+  let pathname = String(url);
+  try { pathname = new URL(url, 'http://localhost').pathname; } catch (e) { /* giữ nguyên */ }
+  if (method !== 'GET' || pathname.includes('/api/')) return 'bypass';
+  if ((accept || '').includes('text/html') || pathname.endsWith('.html') || pathname.endsWith('/')) {
+    return 'network-first';
   }
+  return 'stale-while-revalidate';
+}
 
-  // 2. Cache-First đối với tài nguyên tĩnh đã lưu
-  event.respondWith(
-    caches.match(req).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(req).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-          return networkResponse;
+async function trimCache(cache, maxEntries = MAX_ASSET_ENTRIES) {
+  const keys = await cache.keys();
+  const excess = keys.length - maxEntries;
+  for (let i = 0; i < excess; i++) {
+    await cache.delete(keys[i]);
+  }
+}
+
+if (typeof self !== 'undefined' && self.addEventListener) {
+  self.addEventListener('install', (event) => {
+    self.skipWaiting();
+    event.waitUntil(
+      caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL_FILES)).catch((err) => {
+        console.warn('[SW] Cache App Shell warning:', err);
+      })
+    );
+  });
+
+  self.addEventListener('activate', (event) => {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(
+        keys
+          .filter((key) => key.startsWith('ongdia-') && key !== SHELL_CACHE && key !== ASSETS_CACHE)
+          .map((key) => caches.delete(key))
+      )).then(() => self.clients.claim())
+    );
+  });
+
+  self.addEventListener('fetch', (event) => {
+    const request = event.request;
+    const accept = (request.headers && request.headers.get('accept')) || '';
+    const strategy = strategyFor(request.url, request.method, accept);
+    if (strategy === 'bypass') return;
+
+    if (strategy === 'network-first') {
+      event.respondWith(
+        fetch(request).then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(request, copy));
+          }
+          return res;
+        }).catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))
+      );
+      return;
+    }
+
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const refresh = fetch(request).then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(ASSETS_CACHE).then((c) => c.put(request, copy).then(() => trimCache(c)));
+          }
+          return res;
+        });
+        if (cached) {
+          refresh.catch(() => {});
+          return cached;
         }
-        // Cache on-demand cho ảnh và tài nguyên tĩnh
-        if (req.url.match(/\.(png|jpg|jpeg|webp|svg|ttf|woff2|css|js|json)$/)) {
-          const responseToCache = networkResponse.clone();
-          caches.open(ASSETS_CACHE).then((cache) => {
-            cache.put(req, responseToCache);
-          });
-        }
-        return networkResponse;
-      }).catch(() => {
-        // Fallback khi offline hoàn toàn mà tài nguyên chưa cache
-        if (req.headers.get('accept') && req.headers.get('accept').includes('text/html')) {
-          return caches.match('./index.html');
-        }
-      });
-    })
-  );
-});
+        return refresh;
+      })
+    );
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { VERSION, APP_SHELL_FILES, strategyFor, trimCache };
+}

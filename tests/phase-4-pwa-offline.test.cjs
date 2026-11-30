@@ -45,7 +45,7 @@ test('Task 2: web/service-worker.js tồn tại và quản lý cache chuẩn quy
   assert.ok(fs.existsSync(swPath), 'service-worker.js phải tồn tại');
   const sw = fs.readFileSync(swPath, 'utf8');
 
-  assert.ok(sw.includes('ongdia-shell-v1'), 'Phải có versioned cache name cho app shell');
+  assert.ok(sw.includes('ongdia-shell-'), 'Phải có versioned cache name cho app shell (ongdia-shell-${VERSION})');
   assert.ok(sw.includes('request.method'), 'Phải kiểm tra HTTP method');
   assert.ok(sw.includes('POST'), 'Không được cache các request POST (API)');
   assert.ok(sw.includes('skipWaiting'), 'Phải gọi skipWaiting khi install');

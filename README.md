@@ -110,6 +110,8 @@ Mở trình duyệt truy cập: `http://localhost:4173`
 
 ---
 
+**Quy tắc phát hành:** tăng `VERSION` trong `web/service-worker.js` mỗi lần phát hành thay đổi trong `web/`, để người chơi nhận bản mới và cache cũ bị xóa.
+
 ## 🧪 Hệ Thống Kiểm Thử Tự Động Toàn Diện (Full Test Suite)
 
 Dự án sở hữu bộ kiểm thử tự động toàn diện với **160+ bài kiểm thử** (Node.js Test Runner tiêu chuẩn), bao quát:

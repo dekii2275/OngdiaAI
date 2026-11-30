@@ -24,6 +24,7 @@ test('Mọi ảnh được tham chiếu trong web/ là .webp và tồn tại', (
     const text = fs.readFileSync(file, 'utf8');
     for (const match of text.matchAll(re)) {
       if (match[0].includes('${')) continue;
+      if (match[0].startsWith('assets/icons/')) continue; // icon PWA bắt buộc là PNG
       checked++;
       assert.equal(match[1], 'webp', `${rel(file)} còn tham chiếu ảnh không phải webp: ${match[0]}`);
       assert.ok(fs.existsSync(path.join(web, match[0])), `${rel(file)} tham chiếu ảnh không tồn tại: ${match[0]}`);
