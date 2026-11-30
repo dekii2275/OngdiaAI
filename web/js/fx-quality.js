@@ -15,7 +15,9 @@
     } catch (e) { return null; }
   }
 
-  function level() {
+  var cached = null;
+
+  function compute() {
     var saved = stored();
     if (saved) return saved;
     var nav = root.navigator;
@@ -26,8 +28,31 @@
     return 'high';
   }
 
+  // Tính một lần rồi nhớ lại: rainDensity() chạy mỗi khung hình mưa, không được đọc localStorage/matchMedia liên tục.
+  function level() {
+    if (cached === null) cached = compute();
+    return cached;
+  }
+
+  function refresh() {
+    cached = null;
+    return level();
+  }
+
+  try {
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('storage', function (e) { if (!e || e.key === null || e.key === STORAGE_KEY) refresh(); });
+    }
+    if (typeof root.matchMedia === 'function') {
+      var mq = root.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', refresh);
+      else if (mq && typeof mq.addListener === 'function') mq.addListener(refresh);
+    }
+  } catch (e) { /* bỏ qua */ }
+
   var FxQuality = {
     level: level,
+    refresh: refresh,
     setPaused: function (value) { paused = !!value; },
     rainDensity: function () {
       if (paused) return 0;

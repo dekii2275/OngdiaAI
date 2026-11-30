@@ -35,6 +35,7 @@ async function measure(page, baseURL) {
       rows.push({ name, page, bytes: await measure(page, baseURL) });
     } finally { await chrome.close(); chrome = null; }
   }
+  console.log('Ghi chú: precache của service worker không nằm trong số đo (bypassServiceWorker); đây là tải lần đầu thuần mạng.');
   console.log('Trang                      Byte        KB  Kết quả');
   for (const row of rows) {
     const ok = row.bytes <= BUDGET; if (!ok) failed = true;

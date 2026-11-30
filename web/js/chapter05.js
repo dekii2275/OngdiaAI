@@ -94,7 +94,9 @@
 
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
-      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
+      const voiceOn = !!window.VoiceTTS?.isEnabled?.();
+      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (voiceOn ? 'bật' : 'tắt');
+      voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
     }
 
     // Minhanh world sprite at command_post
@@ -1077,6 +1079,7 @@
         if (window.VoiceTTS) {
           window.VoiceTTS.toggle();
           (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
+          voiceBtn.setAttribute('aria-pressed', window.VoiceTTS.isEnabled() ? 'true' : 'false');
         }
       };
     }

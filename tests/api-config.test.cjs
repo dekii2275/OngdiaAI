@@ -40,5 +40,9 @@ test('6 trang gọi API nạp api-config.js trước mọi script gọi API', ()
 test('Service worker precache api-config.js', () => {
   const sw = require('../web/service-worker.js');
   assert.ok(sw.APP_SHELL_FILES.includes('./js/api-config.js'));
-  assert.equal(sw.VERSION, '2026.12.3');
+  const m = /^(\d{4})\.(\d{1,2})\.(\d+)$/.exec(sw.VERSION);
+  assert.ok(m, 'VERSION phải có dạng YYYY.M.N');
+  const cur = [Number(m[1]), Number(m[2]), Number(m[3])], min = [2026, 12, 3];
+  const ok = cur[0] !== min[0] ? cur[0] > min[0] : cur[1] !== min[1] ? cur[1] > min[1] : cur[2] >= min[2];
+  assert.ok(ok, 'VERSION phải >= 2026.12.3');
 });

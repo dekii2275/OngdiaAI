@@ -74,3 +74,17 @@ test('6 trang HTML nạp fx-quality.js và service worker cache nó', () => {
   }
   assert.match(read('web/service-worker.js'), /'\.\/js\/fx-quality\.js'/);
 });
+
+test('rainDensity lặp lại chỉ đọc localStorage một lần cho đến khi refresh()', () => {
+  const fx = load({ stored: 'high' });
+  let reads = 0;
+  const orig = global.window.localStorage.getItem;
+  global.window.localStorage.getItem = k => { reads++; return orig(k); };
+  for (let i = 0; i < 50; i++) fx.rainDensity();
+  assert.equal(reads, 1);
+  global.window.localStorage.getItem = k => { reads++; return k === 'ongdia.fx' ? 'low' : null; };
+  assert.equal(fx.rainDensity(), 1, 'chưa refresh thì giữ giá trị đã nhớ');
+  fx.refresh();
+  assert.equal(fx.rainDensity(), 0.3);
+  assert.equal(reads, 2);
+});

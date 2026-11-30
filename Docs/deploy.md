@@ -23,7 +23,7 @@ Kiến trúc đề xuất: phần tĩnh (`web/`) lên Cloudflare Pages, API Node
 ## 3. Trỏ web sang API
 
 1. Mở `web/js/api-config.js`, sửa `var BASE = '';` thành `var BASE = 'https://<api-host>';` (không có dấu `/` ở cuối).
-2. Tăng `VERSION` trong `web/service-worker.js` (hiện là `2026.12.3`) để người chơi đã cài service worker nhận bản mới.
+2. Tăng `VERSION` trong `web/service-worker.js` để người chơi đã cài service worker nhận bản mới.
 3. Commit, push; Pages tự deploy lại.
 
 Service worker bỏ qua mọi URL có `/api/` nên lời gọi API khác origin không bị cache.
