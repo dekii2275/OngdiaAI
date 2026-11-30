@@ -523,6 +523,7 @@ kbd {
   display: block;
   letter-spacing: 1px;
 }
+/* Pre-JS default for the first scene on phones; JS (AssetPath.bg) takes over on render. */
 @media (max-width: 900px) {
   #landscape {
     background-image: url('assets/chapter04/village_outskirts-m.webp');

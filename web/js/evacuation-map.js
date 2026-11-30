@@ -16,13 +16,14 @@
       path: 'M850 253 C864 236 881 225 900 231 C927 239 948 247 973 252 C990 252 995 235 1012 226 L1045 212',
       end: [1045, 212], arrowAt: [959, 248] }
   ];
-  const image = window.AssetPath ? window.AssetPath.bg('assets/village-map.webp') : 'assets/village-map.webp';
+  // Resolved on every render so a resize/rotation across 900px picks the right variant.
+  const imageUrl = () => (root.AssetPath ? root.AssetPath.bg('assets/village-map.webp') : 'assets/village-map.webp');
   const svg = () => `<svg class="village-map" viewBox="0 0 1536 1024" role="group" aria-label="Bản đồ làng: trường ở chân núi, cầu đá qua suối và điểm tập kết trên núi cao">
     <defs>
       <filter id="map-label-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0b211e" flood-opacity=".45"/></filter>
       <linearGradient id="map-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#102e26" stop-opacity=".1"/><stop offset="1" stop-color="#102e26" stop-opacity=".22"/></linearGradient>
     </defs>
-    <image href="${image}" width="1536" height="1024" aria-hidden="true"/>
+    <image href="${imageUrl()}" width="1536" height="1024" aria-hidden="true"/>
     <rect width="1536" height="1024" fill="url(#map-shade)" pointer-events="none"/>
     <g class="map-landmarks" aria-hidden="true">
       <g transform="translate(1396 65)" class="map-compass"><circle r="37"/><path d="M0 -25 L9 13 L0 7 L-9 13 Z"/><text y="-49" text-anchor="middle">BẮC</text></g>
@@ -138,7 +139,7 @@
     find('#route-status').textContent = state.progress === 4 ? 'Đã đọc hết bốn chặng. Hãy ghi nhớ các hướng.' : state.started ? `Đã quan sát ${state.progress}/4 chặng. Tìm điểm nối tiếp theo.` : 'Điểm xuất phát: Lớp 4B.';
     find('#route-start').innerHTML = state.started ? 'Đọc lại từ trường <span>↻</span>' : 'Bắt đầu từ lớp 4B <span>→</span>';
   }
-  const api = { segments, image, markup, attach, update };
+  const api = { segments, get image() { return imageUrl(); }, markup, attach, update };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SceneEvacuationMap = api;
 })(typeof window === 'object' ? window : globalThis);

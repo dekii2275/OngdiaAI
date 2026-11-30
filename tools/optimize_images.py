@@ -20,6 +20,8 @@ MAP_QUALITY = 75
 ALPHA_QUALITY = 80
 SPRITE_HEIGHT = 480
 PORTRAIT_SIZE = 256
+ICON_SOURCE = "characters/ban/portrait.png"
+ICON_BG = (16, 30, 32, 255)  # theme_color #101e20 cho icon maskable
 
 
 def classify(rel):
@@ -70,6 +72,28 @@ def convert_portrait(img):
     return canvas
 
 
+def make_icons(src_root, out_root):
+    """Icon PWA PNG thật (giữ alpha) từ chân dung bạn: 192, 512 và 512 maskable."""
+    src = Image.open(os.path.join(src_root, ICON_SOURCE)).convert("RGBA")
+    rows = []
+    for size in (192, 512):
+        im = src.resize((size, size), Image.LANCZOS)
+        rel = "icons/icon-%d.png" % size
+        path = os.path.join(out_root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        im.save(path, "PNG", optimize=True)
+        rows.append((rel, im.size, os.path.getsize(path)))
+    # Maskable: nội dung nằm trong vùng an toàn (70%) trên nền đặc.
+    canvas = Image.new("RGBA", (512, 512), ICON_BG)
+    inner = src.resize((358, 358), Image.LANCZOS)
+    canvas.alpha_composite(inner, (77, 77))
+    rel = "icons/icon-512-maskable.png"
+    path = os.path.join(out_root, rel)
+    canvas.save(path, "PNG", optimize=True)
+    rows.append((rel, canvas.size, os.path.getsize(path)))
+    return rows
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -112,6 +136,8 @@ def main():
     for out_rel, width in MAP_TARGETS:
         im = resize_width(big, width)
         rows.append((out_rel, im.size, save_webp(im, os.path.join(args.out, out_rel), MAP_QUALITY)))
+
+    rows.extend(make_icons(args.src, args.out))
 
     for out_rel, size, nbytes in sorted(rows):
         print("%-55s %5dx%-5d %7.1f KB" % (out_rel, size[0], size[1], nbytes / 1024))

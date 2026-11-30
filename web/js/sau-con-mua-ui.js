@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  // Mobile variant helper; AssetPath is absent in Node tests, so fall back to the input.
+  const bgUrl = url => ((typeof window !== 'undefined' && window.AssetPath) ? window.AssetPath.bg(url) : url);
+
   let engine = null;
   let telemetry = null;
   let scenarioConfig = null;
@@ -229,7 +232,7 @@
     if (!els.bgLayer) return;
 
     if (viewName === 'school') {
-      els.bgLayer.style.backgroundImage = "url('assets/sau-con-mua/backgrounds/bg_school.webp')";
+      els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_school.webp')}')`;
       if (els.hotspotsLayer) els.hotspotsLayer.style.display = 'block';
       if (els.routeLayer) els.routeLayer.classList.add('hidden');
       if (els.roadblockMarker) els.roadblockMarker.classList.add('hidden');
@@ -237,7 +240,7 @@
       if (els.charMinh) { els.charMinh.style.left = '46%'; els.charMinh.style.top = '70%'; }
       if (els.charTeacher) { els.charTeacher.style.left = '61%'; els.charTeacher.style.top = '67%'; }
     } else if (viewName === 'route') {
-      els.bgLayer.style.backgroundImage = "url('assets/sau-con-mua/backgrounds/bg_route.webp')";
+      els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_route.webp')}')`;
       if (els.hotspotsLayer) els.hotspotsLayer.style.display = 'none';
       if (els.routeLayer) {
         els.routeLayer.classList.remove('hidden');
@@ -247,7 +250,7 @@
       if (els.charMinh) { els.charMinh.style.left = '35%'; els.charMinh.style.top = '68%'; }
       if (els.charTeacher) { els.charTeacher.style.left = '48%'; els.charTeacher.style.top = '68%'; }
     } else if (viewName === 'assembly') {
-      els.bgLayer.style.backgroundImage = "url('assets/sau-con-mua/backgrounds/bg_assembly.webp')";
+      els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_assembly.webp')}')`;
       if (els.hotspotsLayer) els.hotspotsLayer.style.display = 'none';
       if (els.routeLayer) els.routeLayer.classList.add('hidden');
       if (els.roadblockMarker) els.roadblockMarker.classList.add('hidden');
@@ -367,7 +370,7 @@
       const card = document.createElement('div');
       card.className = 'cue-card';
       card.innerHTML = `
-        <img src="${cue.img}" alt="${cue.label}">
+        <img src="${bgUrl(cue.img)}" alt="${cue.label}">
         <span>${cue.label}</span>
       `;
       card.onclick = () => {
@@ -644,7 +647,7 @@
   function showCueZoom(title, imgUrl, desc, cueId) {
     if (!els.cueModal) return;
     els.cueTitle.textContent = title;
-    els.cueImg.src = imgUrl;
+    els.cueImg.src = bgUrl(imgUrl);
     els.cueDesc.textContent = desc;
     els.cueModal.classList.remove('hidden');
 

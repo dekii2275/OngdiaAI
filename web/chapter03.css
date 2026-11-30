@@ -409,6 +409,7 @@ kbd {
   display: block;
   margin-bottom: 6px;
 }
+/* Pre-JS default for the first scene on phones; JS (AssetPath.bg) takes over on render. */
 @media (max-width: 900px) {
   #landscape {
     background-image: url('assets/chapter03/ridge_entry-m.webp');

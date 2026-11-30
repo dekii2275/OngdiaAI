@@ -12,7 +12,15 @@ test('Task 1: web/manifest.json tồn tại và được khai báo đúng chuẩ
   assert.equal(manifest.short_name, 'Cơn Mưa Lớn');
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.icons && manifest.icons.length >= 2, 'Phải có tối thiểu 2 cỡ icon');
-  assert.ok(manifest.icons.some(i => i.src === 'assets/characters/ban/portrait.webp'), 'Phải dùng icon portrait.webp vuông');
+  for (const icon of manifest.icons) {
+    const file = path.resolve(__dirname, '../web', icon.src);
+    assert.ok(fs.existsSync(file), 'Icon không tồn tại: ' + icon.src);
+    const png = fs.readFileSync(file);
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', icon.src + ' phải là PNG thật');
+    assert.equal(icon.type, 'image/png', icon.src + ' khai báo type sai');
+    assert.equal(icon.sizes, png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), icon.src + ' khai báo sizes không đúng kích thước thật');
+  }
+  for (const size of ['192x192', '512x512']) assert.ok(manifest.icons.some(i => i.sizes === size && /any/.test(i.purpose || 'any')), 'Thiếu icon ' + size);
 });
 
 test('Task 1: Cả 6 file HTML đều liên kết manifest.json', () => {

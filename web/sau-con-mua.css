@@ -767,3 +767,13 @@ body {
   margin-top: 8px;
 }
 
+
+/* Intro shots: desktop art by default, smaller variants on narrow screens. */
+#intro-shot-1 { background-image: url('assets/sau-con-mua/intro/intro_1.webp'); }
+#intro-shot-2 { background-image: url('assets/sau-con-mua/intro/intro_2.webp'); }
+#intro-shot-3 { background-image: url('assets/sau-con-mua/intro/intro_3.webp'); }
+@media (max-width: 900px) {
+  #intro-shot-1 { background-image: url('assets/sau-con-mua/intro/intro_1-m.webp'); }
+  #intro-shot-2 { background-image: url('assets/sau-con-mua/intro/intro_2-m.webp'); }
+  #intro-shot-3 { background-image: url('assets/sau-con-mua/intro/intro_3-m.webp'); }
+}
