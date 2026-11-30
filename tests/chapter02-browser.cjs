@@ -31,7 +31,7 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
     if (message.method === 'Network.responseReceived') {
       const response = message.params.response;
       if (response.url.includes('/web/') && response.status >= 400) resourceErrors.push(response.url + ': ' + response.status);
-      if (response.url.endsWith('.ttf')) fontResponses.push(response);
+      if (response.url.endsWith('.woff2')) fontResponses.push(response);
     }
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => {

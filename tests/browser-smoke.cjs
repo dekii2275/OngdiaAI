@@ -31,7 +31,7 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
     if (message.method === 'Network.responseReceived') {
       const response = message.params.response;
       if (response.url.includes('/web/') && response.status >= 400) resourceErrors.push(response.url + ': ' + response.status);
-      if (response.url.endsWith('.ttf')) fontResponses.push(response);
+      if (response.url.endsWith('.woff2')) fontResponses.push(response);
     }
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => {
@@ -240,7 +240,7 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   assert.deepEqual(runtimeErrors, []);
   assert.deepEqual(resourceErrors, [], 'no broken character or font URLs');
   assert.equal(portraitSpeakers.size, 5, 'all five characters must have rendered portraits');
-  assert.ok(fontResponses.length >= 3 && fontResponses.every(response => response.status === 200 && response.mimeType === 'font/ttf'), 'server must deliver bundled fonts with correct MIME');
+  assert.ok(fontResponses.length >= 3 && fontResponses.every(response => response.status === 200 && response.mimeType === 'font/woff2'), 'server must deliver bundled fonts with correct MIME');
   console.log('Browser QA passed: success, voluntary departure, three-error intervention, initial safety choice, save/reload, keyboard puzzle, decoys, desktop and mobile.');
   await send('Page.navigate', { url: baseURL + '/web/characters.html' });
   await wait(500);
