@@ -4,7 +4,7 @@
  *
  * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const VERSION = '2026.12.2';
+const VERSION = '2026.12.3';
 const SHELL_CACHE = `ongdia-shell-${VERSION}`;
 const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
 const MAX_ASSET_ENTRIES = 150;
@@ -33,6 +33,7 @@ const APP_SHELL_FILES = [
   './assets/fonts/BeVietnamPro-Regular.woff2',
   './assets/fonts/BeVietnamPro-SemiBold.woff2',
   './assets/fonts/Lora-Variable.woff2',
+  './js/api-config.js',
   './js/journey.js',
   './js/audio.js',
   './js/mobile-viewport.js',

@@ -460,7 +460,7 @@
     const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
       const state = engine.getState();
-      const res = await fetch('/api/sau-con-mua/npc-reply', {
+      const res = await fetch(window.OngdiaApi.url('/api/sau-con-mua/npc-reply'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,

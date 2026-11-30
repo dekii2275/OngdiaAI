@@ -568,7 +568,7 @@
       try {
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        const res = await fetch('/api/tactical/incident-dispatch', {
+        const res = await fetch(window.OngdiaApi.url('/api/tactical/incident-dispatch'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller ? controller.signal : undefined,
@@ -766,7 +766,7 @@
         try {
           const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-          const res = await fetch('/api/medical/triage-solver', {
+          const res = await fetch(window.OngdiaApi.url('/api/medical/triage-solver'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: controller ? controller.signal : undefined,
@@ -921,7 +921,7 @@
       try {
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        const res = await fetch('/api/debrief/evaluate', {
+        const res = await fetch(window.OngdiaApi.url('/api/debrief/evaluate'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller ? controller.signal : undefined,
