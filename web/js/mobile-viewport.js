@@ -1,31 +1,25 @@
 /**
  * OngdiaAI - Mobile Viewport & Orientation Manager
  * Quản lý kích thước viewport thực, xử lý bàn phím ảo qua VisualViewport API
- * và hiển thị banner khuyến nghị xoay ngang màn hình (Portrait Banner).
  */
 (function(window, document) {
   'use strict';
-
-  var BANNER_DISMISSED_KEY = 'ongdia_orientation_dismissed';
 
   var MobileViewport = {
     init: function() {
       this.updateViewportHeight();
       this.bindVisualViewport();
-      this.checkOrientation();
       this.bindInputs();
 
       var self = this;
       if (window.addEventListener) {
         window.addEventListener('resize', function() {
           self.updateViewportHeight();
-          self.checkOrientation();
         });
         window.addEventListener('orientationchange', function() {
           setTimeout(function() {
             self.updateViewportHeight();
-            self.checkOrientation();
-          }, 300);
+            }, 300);
         });
       }
     },
@@ -90,74 +84,6 @@
           activeInputElement.scrollIntoView(false);
         }
       }
-    },
-
-    isPortrait: function() {
-      if (window.matchMedia) {
-        return window.matchMedia('(orientation: portrait)').matches;
-      }
-      return window.innerHeight > window.innerWidth;
-    },
-
-    checkOrientation: function() {
-      if (window.innerWidth <= 840 && this.isPortrait()) {
-        try {
-          var storage = window.sessionStorage || (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
-          if (!storage || !storage.getItem(BANNER_DISMISSED_KEY)) {
-            this.showOrientationReminder();
-          }
-        } catch (_) {
-          this.showOrientationReminder();
-        }
-      } else {
-        if (document && document.getElementById) {
-          var banner = document.getElementById('orientation-reminder-banner');
-          if (banner) {
-            banner.hidden = true;
-          }
-        }
-      }
-    },
-
-    showOrientationReminder: function() {
-      if (!document || !document.getElementById) return;
-      var banner = document.getElementById('orientation-reminder-banner');
-      if (!banner) {
-        banner = document.createElement('div');
-        banner.id = 'orientation-reminder-banner';
-        banner.className = 'orientation-reminder-banner';
-        banner.setAttribute('role', 'status');
-        banner.innerHTML = '<span class="orientation-icon">↻</span>' +
-          '<span class="orientation-text">Xoay ngang màn hình để quan sát bản đồ dễ dàng hơn</span>' +
-          '<button id="close-orientation-banner" class="orientation-close-btn" aria-label="Đóng lời nhắc">×</button>';
-        if (document.body && document.body.prepend) {
-          document.body.prepend(banner);
-        }
-
-        var self = this;
-        var closeBtn = document.getElementById('close-orientation-banner');
-        if (closeBtn) {
-          closeBtn.addEventListener('click', function() {
-            self.dismissOrientationReminder();
-          });
-        }
-      }
-      banner.hidden = false;
-    },
-
-    dismissOrientationReminder: function() {
-      if (document && document.getElementById) {
-        var banner = document.getElementById('orientation-reminder-banner');
-        if (banner) {
-          banner.hidden = true;
-        }
-      }
-      try {
-        var storage = window.sessionStorage || (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
-        if (storage) {
-          storage.setItem(BANNER_DISMISSED_KEY, 'true');
-        }
-      } catch (_) {}
     }
   };
 

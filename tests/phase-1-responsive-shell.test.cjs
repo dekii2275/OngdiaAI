@@ -12,11 +12,11 @@ test('Task 1: web/js/mobile-viewport.js tồn tại và cung cấp MobileViewpor
   assert.ok(content.includes('init'), 'Phải có hàm init');
   assert.ok(content.includes('getViewportHeight'), 'Phải có hàm getViewportHeight');
   assert.ok(content.includes('adjustForKeyboard'), 'Phải có hàm adjustForKeyboard');
-  assert.ok(content.includes('showOrientationReminder'), 'Phải có hàm showOrientationReminder');
-  assert.ok(content.includes('dismissOrientationReminder'), 'Phải có hàm dismissOrientationReminder');
+  assert.ok(!content.includes('showOrientationReminder'), 'Không còn hàm showOrientationReminder');
+  assert.ok(!content.includes('dismissOrientationReminder'), 'Không còn hàm dismissOrientationReminder');
 });
 
-test('Task 1: MobileViewport hành vi getViewportHeight, orientation và reminder banner', () => {
+test('Task 1: MobileViewport hành vi getViewportHeight và không tạo banner xoay ngang', () => {
   // Giả lập môi trường DOM tối thiểu để kiểm thử logic hàm MobileViewport
   const mockStorage = {};
   const mockSessionStorage = {
@@ -94,20 +94,10 @@ test('Task 1: MobileViewport hành vi getViewportHeight, orientation và reminde
   mockWindow.visualViewport = null;
   assert.equal(mv.getViewportHeight(), 600);
 
-  // Test isPortrait
-  assert.equal(mv.isPortrait(), true);
-
-  // Test showOrientationReminder
-  mv.showOrientationReminder();
-  const banner = mockDocument.getElementById('orientation-reminder-banner');
-  assert.ok(banner, 'Banner phải được tạo');
-  assert.equal(banner.hidden, false);
-  assert.ok(banner.innerHTML.includes('Xoay ngang màn hình'));
-
-  // Test dismissOrientationReminder
-  mv.dismissOrientationReminder();
-  assert.equal(banner.hidden, true);
-  assert.equal(mockSessionStorage.getItem('ongdia_orientation_dismissed'), 'true');
+  // Banner xoay ngang đã bị gỡ: init() ở portrait không được tạo banner
+  assert.equal(mv.isPortrait, undefined);
+  mv.init();
+  assert.equal(mockDocument.getElementById('orientation-reminder-banner'), null);
 });
 
 test('Task 2: web/mobile-layout.css tồn tại và chứa các quy tắc responsive chuẩn', () => {
@@ -116,7 +106,7 @@ test('Task 2: web/mobile-layout.css tồn tại và chứa các quy tắc respon
   const content = fs.readFileSync(cssPath, 'utf8');
   assert.ok(content.includes('--app-viewport-height') || content.includes('100dvh'), 'CSS phải hỗ trợ 100dvh hoặc biến viewport động');
   assert.ok(content.includes('safe-area-inset'), 'CSS phải xử lý safe-area-inset');
-  assert.ok(content.includes('orientation-reminder-banner'), 'CSS phải có style cho orientation banner');
+  assert.ok(!content.includes('orientation-reminder-banner'), 'CSS không còn style cho orientation banner');
   assert.ok(content.includes('@media'), 'CSS phải có breakpoint di động');
   assert.ok(content.includes('.radio-modal'), 'CSS phải có style điều chỉnh radio-modal trên di động');
 });

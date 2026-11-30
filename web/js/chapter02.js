@@ -194,10 +194,10 @@
     $('manh-world').hidden = !s.started || !['north', 'concrete', 'highroad', 'refuge'].includes(s.scene);
     $('scene-caption').hidden = !s.started;
     $('mission').hidden = !s.started;
-    $('sound').textContent = 'Âm thanh: ' + (s.settings.sound ? 'bật' : 'tắt');
+    ($('sound').querySelector('.label') || $('sound')).textContent = 'Âm thanh: ' + (s.settings.sound ? 'bật' : 'tắt');
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
-      voiceBtn.textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
+      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
     }
   }
 
@@ -839,7 +839,7 @@
       if (window.VoiceTTS) {
         window.VoiceTTS.toggle();
         const voiceBtn = $('voice-toggle');
-        if (voiceBtn) voiceBtn.textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
+        if (voiceBtn) (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
       }
       settings();
     };
@@ -1095,7 +1095,7 @@
     voiceBtn.onclick = () => {
       if (window.VoiceTTS) {
         const on = window.VoiceTTS.toggle();
-        voiceBtn.textContent = 'Giọng đọc: ' + (on ? 'bật' : 'tắt');
+        (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (on ? 'bật' : 'tắt');
         voiceBtn.style.borderColor = on ? 'var(--gold)' : '';
         toast(on ? 'Đã bật giọng đọc AI.' : 'Đã tắt giọng đọc AI.');
       }

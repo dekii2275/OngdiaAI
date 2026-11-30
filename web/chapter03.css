@@ -49,7 +49,7 @@ header {
 .brand { display: flex; gap: 14px; align-items: center; }
 .brand-icon { font-size: 30px; color: var(--gold); }
 .brand small, small {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.8px;
   line-height: 1.8;
   color: #c5cbbd;
@@ -59,7 +59,7 @@ header {
   font: 22px var(--font-story, serif);
   color: #eee9db;
 }
-.chapter { font-size: 11px; letter-spacing: 2px; color: #c5cbbd; }
+.chapter { font-size: 12px; letter-spacing: 2px; color: #c5cbbd; }
 .chapter i { padding: 0 13px; color: var(--gold); }
 header .header-controls {
   display: flex;
@@ -114,7 +114,7 @@ header .header-controls {
   z-index: 5;
 }
 #mission p { font-size: 13px; line-height: 1.8; margin: 8px 0; }
-#progress { font-size: 11px; color: var(--gold); }
+#progress { font-size: 12px; color: var(--gold); }
 
 #spots { position: absolute; inset: 0; z-index: 4; }
 .spot {
@@ -143,7 +143,7 @@ header .header-controls {
 }
 .spot small {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.4px;
   color: #9eb1a4;
   margin-top: 2px;
@@ -232,7 +232,7 @@ h1 em { color: var(--gold); font-style: normal; }
 #dialogue > div { flex: 1; }
 #speaker { color: var(--gold); font-weight: 700; font-size: 13px; }
 #line { font: 16px/1.8 var(--font-ui, sans-serif); margin: 6px 0; }
-#next { white-space: nowrap; font-size: 11px; }
+#next { white-space: nowrap; font-size: 12px; }
 
 footer {
   display: flex;
@@ -244,15 +244,15 @@ footer {
 }
 footer nav { display: flex; gap: 8px; }
 footer button { font-size: 12px; padding: 8px 13px; }
-.help { font-size: 11px; color: #b5c0b9; }
+.help { font-size: 12px; color: #b5c0b9; }
 kbd {
-  font: 10px var(--font-ui, monospace);
+  font: 12px var(--font-ui, monospace);
   border: 1px solid var(--line);
   padding: 2px 4px;
   border-radius: 3px;
   color: var(--gold);
 }
-#save { font-size: 9px; letter-spacing: 1px; color: #8aa791; }
+#save { font-size: 12px; letter-spacing: 1px; color: #8aa791; }
 
 #modal {
   position: fixed;
@@ -414,4 +414,10 @@ kbd {
   #landscape {
     background-image: url('assets/chapter03/ridge_entry-m.webp');
   }
+}
+
+@media (max-width: 760px) {
+  .header-controls { gap: 8px; }
+  .header-controls .label { display: none; }
+  .header-controls button { min-width: 44px; min-height: 44px; padding: 0 10px; margin-left: 0 !important; }
 }

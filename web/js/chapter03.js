@@ -109,7 +109,7 @@
 
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
-      voiceBtn.textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
+      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
     }
 
     $('spots').replaceChildren();
@@ -923,7 +923,7 @@
       voiceBtn.onclick = () => {
         if (window.VoiceTTS) {
           window.VoiceTTS.toggle();
-          voiceBtn.textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
+          (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
         }
       };
     }

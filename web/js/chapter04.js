@@ -111,7 +111,7 @@
 
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
-      voiceBtn.textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
+      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
     }
 
     // Minh world sprite vs Party companion
@@ -1044,7 +1044,7 @@
       voiceBtn.onclick = () => {
         if (window.VoiceTTS) {
           window.VoiceTTS.toggle();
-          voiceBtn.textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
+          (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
         }
       };
     }
@@ -1055,7 +1055,7 @@
         audio.init();
         const on = !audio.enabled;
         audio.enabled = on;
-        soundBtn.textContent = 'Âm thanh: ' + (on ? 'bật' : 'tắt');
+        (soundBtn.querySelector('.label') || soundBtn).textContent = 'Âm thanh: ' + (on ? 'bật' : 'tắt');
       };
     }
 
