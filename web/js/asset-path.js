@@ -15,7 +15,9 @@
 
   function bg(url) {
     if (!isNarrow()) return url;
-    return String(url).replace(/(?<!-m)\.webp(?=$|[?#])/, '-m.webp');
+    var u = String(url);
+    if (/-m\.webp(?=$|[?#])/.test(u)) return u;
+    return u.replace(/\.webp(?=$|[?#])/, '-m.webp');
   }
 
   function prefetch(urls) {
