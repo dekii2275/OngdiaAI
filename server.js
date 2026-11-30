@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { selectNpcReply } = require('./server/ai-bridge.js');
 const { handleRadioChat } = require('./server/radio-ai-handler.js');
 const { 
@@ -20,9 +21,12 @@ const types = {
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml', 
   '.json': 'application/json', 
-  '.ttf': 'font/ttf' 
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2'
 };
+const compressible = new Set(['.html', '.js', '.css', '.json', '.svg']);
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || '127.0.0.1';
 
 const MAX_BODY_SIZE = 1024 * 1024; // 1MB size limit
 
@@ -53,10 +57,59 @@ function handleJsonPost(req, res, handler) {
   });
 }
 
+function serveStatic(req, res, filePath) {
+  const ext = path.extname(filePath);
+  fs.stat(filePath, (statError, stat) => {
+    if (statError || !stat.isFile()) { res.writeHead(404); return res.end('Not found'); }
+    const etag = `W/"${stat.size}-${stat.mtimeMs}"`;
+    const headers = {
+      'Content-Type': types[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=604800',
+      'X-Content-Type-Options': 'nosniff',
+      'Vary': 'Accept-Encoding',
+      'ETag': etag
+    };
+    const inm = req.headers['if-none-match'];
+    if (inm && inm.split(',').some(t => t.trim() === etag || t.trim() === '*')) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    fs.readFile(filePath, (error, data) => {
+      if (error) { res.writeHead(404); return res.end('Not found'); }
+      if (compressible.has(ext)) {
+        const accepted = String(req.headers['accept-encoding'] || '').toLowerCase()
+          .split(',').map(t => t.split(';')[0].trim());
+        if (accepted.includes('br')) {
+          data = zlib.brotliCompressSync(data); headers['Content-Encoding'] = 'br';
+        } else if (accepted.includes('gzip')) {
+          data = zlib.gzipSync(data); headers['Content-Encoding'] = 'gzip';
+        }
+      }
+      headers['Content-Length'] = data.length;
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : data);
+    });
+  });
+}
+
 const server = http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
   catch { res.writeHead(400); return res.end('Invalid URL'); }
+
+  if (pathname.startsWith('/api/')) {
+    const origin = process.env.ALLOWED_ORIGIN;
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type'
+        });
+        return res.end();
+      }
+    }
+  }
 
   // API Route: Sau Con Mua NPC Reply
   if (req.method === 'POST' && pathname === '/api/sau-con-mua/npc-reply') {
@@ -130,23 +183,18 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/') { res.writeHead(302, { Location: '/web/index.html' }); return res.end(); }
   if (pathname === '/web/' || pathname === '/web') { pathname = '/web/index.html'; }
-  // Serve the game and source art only, never expose .git or other project files.
-  if (!pathname.startsWith('/web/') && !pathname.startsWith('/map/')) {
+  // Serve the game only, never expose .git or other project files.
+  if (!pathname.startsWith('/web/')) {
     res.writeHead(404); return res.end('Not found');
   }
   const file = path.resolve(root, '.' + pathname);
-  const allowedRoot = pathname.startsWith('/web/') ? path.join(root, 'web') : path.join(root, 'map');
-  if (!file.startsWith(allowedRoot + path.sep) || !Object.hasOwn(types, path.extname(file))) {
+  if (!file.startsWith(path.join(root, 'web') + path.sep) || !Object.hasOwn(types, path.extname(file))) {
     res.writeHead(403); return res.end('Forbidden');
   }
-  fs.readFile(file, (error, data) => {
-    if (error) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': types[path.extname(file)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-    res.end(data);
-  });
+  serveStatic(req, res, file);
 });
 if (require.main === module) {
-  server.listen(port, '127.0.0.1', () => {
+  server.listen(port, host, () => {
     const url = `http://localhost:${port}`;
     console.log(`Ongdia Game Server: ${url}\nPress Ctrl+C to stop.`);
     if (process.argv.includes('--open') && process.platform === 'win32') {
@@ -158,5 +206,5 @@ if (require.main === module) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { server, handleJsonPost };
+  module.exports = { server, handleJsonPost, serveStatic };
 }
