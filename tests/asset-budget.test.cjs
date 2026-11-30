@@ -93,3 +93,21 @@ test('AssetPath.bg trả về biến thể -m trên màn hình hẹp', () => {
     if (saved === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = saved;
   }
 });
+
+test('castFor chỉ trả nhân vật được yêu cầu', () => {
+  const { castFor } = require('../web/js/characters.js');
+  assert.deepEqual(Object.keys(castFor(['boy', 'girl', 'teacher'])), ['boy', 'girl', 'teacher']);
+  assert.deepEqual(castFor(['nope']), {});
+});
+
+test('Chương 01 không nạp Bác Mạnh và Trưởng làng', () => {
+  const src = fs.readFileSync(path.join(web, 'js/game.js'), 'utf8');
+  assert.ok(src.includes("castFor(['boy', 'girl', 'teacher'])"), 'game.js chưa dùng castFor cho chương 1');
+});
+
+test('Chương 02–05 tải trước ảnh cảnh liền kề', () => {
+  for (const n of [2, 3, 4, 5]) {
+    const src = fs.readFileSync(path.join(web, `js/chapter0${n}.js`), 'utf8');
+    assert.ok(src.includes('AssetPath.prefetch('), `chapter0${n}.js thiếu AssetPath.prefetch(`);
+  }
+});

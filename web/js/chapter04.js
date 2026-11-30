@@ -104,6 +104,7 @@
     $('spots').hidden = !s.started;
     $('scene-name').textContent = scene.name;
     $('landscape').style.backgroundImage = `url('${AssetPath.bg('assets/chapter04/' + scene.art + '.webp')}')`;
+    AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter04/' + D.scenes[id].art + '.webp')));
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
     $('progress').textContent = `${s.solved.length}/4 câu đố · Minh: ${s.minhSaved ? '✓ Đã cứu' : 'Đang khóc'}`;

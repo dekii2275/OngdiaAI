@@ -83,6 +83,7 @@
     const landscape = $('landscape');
     if (landscape) {
       landscape.style.backgroundImage = `url('${AssetPath.bg('assets/chapter05/' + scene.art + '.webp')}')`;
+      AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter05/' + D.scenes[id].art + '.webp')));
       landscape.style.backgroundPosition = scene.position || 'center';
       landscape.classList.remove('sunrise-glow', 'hearth-fire');
       if (s.scene === 'summit_gate') landscape.classList.add('sunrise-glow');

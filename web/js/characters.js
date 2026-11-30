@@ -14,7 +14,8 @@
     character.portrait = root + character.folder + '/portrait.webp';
     character.images = Object.fromEntries(character.poses.map(pose => [pose, root + character.folder + '/' + pose + '.webp']));
   }
-  const data = { cast, speakers: Object.fromEntries(Object.entries(cast).map(([id, character]) => [character.name, id])) };
+  const castFor = ids => Object.fromEntries(ids.filter(id => Object.hasOwn(cast, id)).map(id => [id, cast[id]]));
+  const data = { cast, castFor, speakers: Object.fromEntries(Object.entries(cast).map(([id, character]) => [character.name, id])) };
   if (typeof module === 'object' && module.exports) module.exports = data;
   else window.SceneCharacters = data;
 })();
