@@ -79,6 +79,8 @@ function serveStatic(req, res, filePath) {
 }
 serveStatic._cacheSize = () => compressCache.size;
 
+const REVALIDATE_EXTS = new Set(['.html', '.js', '.css', '.json']);
+
 function serveStaticUnsafe(req, res, filePath) {
   const ext = path.extname(filePath);
   fs.stat(filePath, (statError, stat) => {
@@ -86,7 +88,8 @@ function serveStaticUnsafe(req, res, filePath) {
     const etag = `W/"${stat.size}-${stat.mtimeMs}"`;
     const headers = {
       'Content-Type': types[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=604800',
+      // Mã nguồn không có hash trong tên: luôn xác thực lại bằng ETag (304 rẻ) để không lẫn HTML mới với JS cũ.
+      'Cache-Control': REVALIDATE_EXTS.has(ext) ? 'no-cache' : 'public, max-age=604800',
       'X-Content-Type-Options': 'nosniff',
       'Vary': 'Accept-Encoding',
       'ETag': etag

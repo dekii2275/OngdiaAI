@@ -67,6 +67,11 @@ test('Không phục vụ thư mục map/', async () => {
 test('Cache-Control đúng loại file', async () => {
   const html = await get('/web/index.html');
   assert.equal(html.headers['cache-control'], 'no-cache');
+  for (const f of ['/web/js/game.js', '/web/styles.css', '/web/manifest.json']) {
+    const res = await get(f);
+    assert.equal(res.status, 200, f);
+    assert.equal(res.headers['cache-control'], 'no-cache', f + ' phải xác thực lại qua ETag');
+  }
   const img = await get('/web/assets/chapter03/crack_zone.webp');
   assert.equal(img.status, 200);
   assert.equal(img.headers['cache-control'], 'public, max-age=604800');

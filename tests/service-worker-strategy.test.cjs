@@ -74,3 +74,86 @@ test('Mọi file trong app shell tồn tại trên đĩa', () => {
     assert.ok(fs.existsSync(path.resolve(webDir, rel)), `${rel} phải tồn tại trong web/`);
   }
 });
+
+// Harness đầy đủ hơn: ghi lại fetch/cache để kiểm tra install và stale-while-revalidate.
+function loadSwFull({ addAll, shellHas = true, cachedHit } = {}) {
+  const handlers = {};
+  const log = { fetches: [], puts: [], addAllArgs: null, opened: [] };
+  const makeCache = (name) => ({
+    addAll: (reqs) => { log.addAllArgs = reqs; return addAll ? addAll() : Promise.resolve(); },
+    match: () => Promise.resolve(name.startsWith('ongdia-shell-') && shellHas ? { cached: true } : undefined),
+    put: (req, res) => { log.puts.push({ cache: name, req, res }); return Promise.resolve(); },
+    keys: () => Promise.resolve([]),
+    delete: () => Promise.resolve(true)
+  });
+  const self = {
+    addEventListener: (type, fn) => { handlers[type] = fn; },
+    skipWaiting: () => Promise.resolve(),
+    clients: { claim: () => Promise.resolve() }
+  };
+  const caches = {
+    keys: () => Promise.resolve([]),
+    delete: () => Promise.resolve(true),
+    open: (name) => { log.opened.push(name); return Promise.resolve(makeCache(name)); },
+    match: () => Promise.resolve(cachedHit)
+  };
+  class Request { constructor(url, init) { this.url = url; this.init = init; } }
+  const fetch = (req, init) => {
+    log.fetches.push({ req, init });
+    return Promise.resolve({ status: 200, type: 'basic', clone() { return { cloned: true }; } });
+  };
+  const mod = { exports: {} };
+  vm.runInNewContext(swSource, { self, caches, fetch, Request, module: mod, console, Promise, URL });
+  return { handlers, log, exports: mod.exports };
+}
+
+test('install precache dùng cache:reload cho mọi file app shell', async () => {
+  const { handlers, log, exports: sw } = loadSwFull();
+  let pending;
+  handlers.install({ waitUntil: (p) => { pending = p; } });
+  await pending;
+  assert.equal(log.addAllArgs.length, sw.APP_SHELL_FILES.length);
+  assert.ok(log.addAllArgs.every((r) => r.init && r.init.cache === 'reload'));
+  assert.deepEqual(log.addAllArgs.map((r) => r.url), sw.APP_SHELL_FILES);
+});
+
+test('install thất bại khi addAll bị từ chối (giữ SW cũ)', async () => {
+  const { handlers } = loadSwFull({ addAll: () => Promise.reject(new Error('404')) });
+  let pending;
+  handlers.install({ waitUntil: (p) => { pending = p; } });
+  await assert.rejects(pending, /404/);
+});
+
+test('stale-while-revalidate: file shell được làm mới bằng no-cache và ghi vào cache shell', async () => {
+  const { handlers, log } = loadSwFull({ shellHas: true, cachedHit: { stale: true } });
+  const request = { url: 'http://localhost/web/js/game.js', method: 'GET', headers: { get: () => '*/*' } };
+  let responded;
+  handlers.fetch({ request, respondWith: (p) => { responded = p; } });
+  assert.deepEqual(await responded, { stale: true });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(log.fetches.length, 1);
+  assert.equal(log.fetches[0].init.cache, 'no-cache');
+  assert.equal(log.puts.length, 1);
+  assert.match(log.puts[0].cache, /^ongdia-shell-/, 'caches.match trả cache shell trước nên bản mới phải ở đó');
+});
+
+test('stale-while-revalidate: file ngoài app shell ghi vào cache assets', async () => {
+  const { handlers, log } = loadSwFull({ shellHas: false });
+  const request = { url: 'http://localhost/web/assets/x.webp', method: 'GET', headers: { get: () => 'image/webp' } };
+  let responded;
+  handlers.fetch({ request, respondWith: (p) => { responded = p; } });
+  await responded;
+  await new Promise((r) => setImmediate(r));
+  assert.equal(log.puts.length, 1);
+  assert.match(log.puts[0].cache, /^ongdia-assets-/);
+});
+
+test('App shell có trang sau-con-mua và không precache icon manifest', () => {
+  const { APP_SHELL_FILES } = loadSw().exports;
+  assert.ok(APP_SHELL_FILES.includes('./sau-con-mua.css'));
+  const html = fs.readFileSync(path.resolve(__dirname, '../web/sau-con-mua.html'), 'utf8');
+  for (const m of html.matchAll(/<script[^>]*\ssrc="(js\/sau-con-mua-[^"]+)"/g)) {
+    assert.ok(APP_SHELL_FILES.includes('./' + m[1]), m[1] + ' phải có trong app shell');
+  }
+  assert.ok(!APP_SHELL_FILES.some((f) => f.includes('assets/icons/')));
+});

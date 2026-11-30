@@ -4,7 +4,7 @@
  *
  * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const VERSION = '2026.12.3';
+const VERSION = '2026.12.4';
 const SHELL_CACHE = `ongdia-shell-${VERSION}`;
 const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
 const MAX_ASSET_ENTRIES = 150;
@@ -21,6 +21,7 @@ const APP_SHELL_FILES = [
   './chapter03.css',
   './chapter04.css',
   './chapter05.css',
+  './sau-con-mua.css',
   './typography.css',
   './mobile-layout.css',
   './mobile-controls.css',
@@ -28,8 +29,6 @@ const APP_SHELL_FILES = [
   './radio-ai.css',
   './evacuation-map.css',
   './manifest.json',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
   './assets/fonts/BeVietnamPro-Regular.woff2',
   './assets/fonts/BeVietnamPro-SemiBold.woff2',
   './assets/fonts/Lora-Variable.woff2',
@@ -63,7 +62,13 @@ const APP_SHELL_FILES = [
   './js/chapter05.js',
   './js/chapter05-data.js',
   './js/chapter05-puzzles.js',
-  './js/radio-ai.js'
+  './js/radio-ai.js',
+  './js/sau-con-mua-speech.js',
+  './js/sau-con-mua-ambient.js',
+  './js/sau-con-mua-loader.js',
+  './js/sau-con-mua-engine.js',
+  './js/sau-con-mua-telemetry.js',
+  './js/sau-con-mua-ui.js'
 ];
 
 function strategyFor(url, method, accept) {
@@ -85,13 +90,30 @@ async function trimCache(cache, maxEntries = MAX_ASSET_ENTRIES) {
   }
 }
 
+// Ghi bản làm mới vào đúng cache mà caches.match sẽ trả về trước (file app shell -> cache shell),
+// nếu không thì lần tải sau vẫn dùng bản cũ trong cache shell.
+async function storeRefresh(request, response) {
+  try {
+    const shell = await caches.open(SHELL_CACHE);
+    if (await shell.match(request)) {
+      await shell.put(request, response);
+      return;
+    }
+    const assets = await caches.open(ASSETS_CACHE);
+    await assets.put(request, response);
+    await trimCache(assets);
+  } catch (e) { /* làm mới nền thất bại thì bỏ qua */ }
+}
+
 if (typeof self !== 'undefined' && self.addEventListener) {
   self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
-      caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL_FILES)).catch((err) => {
-        console.warn('[SW] Cache App Shell warning:', err);
-      })
+      // Không nuốt lỗi: nếu precache hỏng thì install thất bại và SW cũ (đang chạy tốt) được giữ lại.
+      // cache:'reload' bỏ qua HTTP cache để không precache JS/CSS cũ.
+      caches.open(SHELL_CACHE).then((cache) => cache.addAll(
+        APP_SHELL_FILES.map((url) => new Request(url, { cache: 'reload' }))
+      ))
     );
   });
 
@@ -126,10 +148,10 @@ if (typeof self !== 'undefined' && self.addEventListener) {
 
     event.respondWith(
       caches.match(request).then((cached) => {
-        const refresh = fetch(request).then((res) => {
+        const refresh = fetch(request, { cache: 'no-cache' }).then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();
-            caches.open(ASSETS_CACHE).then((c) => c.put(request, copy).then(() => trimCache(c)));
+            storeRefresh(request, copy);
           }
           return res;
         });
