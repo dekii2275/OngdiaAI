@@ -69,7 +69,12 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await spot('to-concrete');await solve('north');await drain();await screenshot('04-concrete');await spot('cross');assert.ok(await evaluate("document.querySelector('#panel').textContent.includes('Quan sát trước')"));await click('#close-panel');assert.equal((await state()).crossed,false);
   for(const id of ['deck','level','piers']){await spot(id);await drain();}
   await spot('puzzle-concrete');await solve('concrete');await click('#map');await click('[data-go="north"]');await until("document.querySelector('#scene-name').textContent.includes('Đường phía Bắc')");
-  await spot('back-north');await until("document.querySelector('#scene-name').textContent==='Ngã ba trong mưa'");
+  assert.equal(await evaluate("[...document.querySelectorAll('[data-spot=back-north]')].length"),1);
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft'});await until("parseFloat(document.querySelector('#party').style.left)<=18");await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft',code:'ArrowLeft'});await wait(100);
+  // Bấm E ở back-north (CDP) chỉ được chạy interactNearest một lần: phải về ngã ba, không nhảy tiếp sang cầu treo.
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'e',code:'KeyE',text:'e'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'e',code:'KeyE'});
+  await until("document.querySelector('#scene-name').textContent==='Ngã ba trong mưa'");await wait(500);await drain();
+  assert.equal((await state()).scene,'junction','bấm E ở back-north phải dừng ở junction, không chạy interactNearest lần hai');
   await spot('to-suspension');await drain();await screenshot('05-suspension');
   for(const id of ['current','debris','waterline']){await spot(id);await drain();}
   await spot('judge-bridge');await click('#risk-choice');await drain();await click('[data-answer="0"]');assert.equal((await state()).judged.length,0);await click('[data-answer="1"]');await drain();

@@ -196,9 +196,12 @@
     $('scene-caption').hidden = !s.started;
     $('mission').hidden = !s.started;
     ($('sound').querySelector('.label') || $('sound')).textContent = 'Âm thanh: ' + (s.settings.sound ? 'bật' : 'tắt');
+    $('sound').setAttribute('aria-pressed', s.settings.sound ? 'true' : 'false');
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
-      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt');
+      const voiceOn = !!window.VoiceTTS?.isEnabled?.();
+      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (voiceOn ? 'bật' : 'tắt');
+      voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
     }
   }
 
@@ -840,7 +843,10 @@
       if (window.VoiceTTS) {
         window.VoiceTTS.toggle();
         const voiceBtn = $('voice-toggle');
-        if (voiceBtn) (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
+        if (voiceBtn) {
+          (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
+          voiceBtn.setAttribute('aria-pressed', window.VoiceTTS.isEnabled() ? 'true' : 'false');
+        }
       }
       settings();
     };
@@ -1097,6 +1103,7 @@
       if (window.VoiceTTS) {
         const on = window.VoiceTTS.toggle();
         (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (on ? 'bật' : 'tắt');
+        voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
         voiceBtn.style.borderColor = on ? 'var(--gold)' : '';
         toast(on ? 'Đã bật giọng đọc AI.' : 'Đã tắt giọng đọc AI.');
       }
@@ -1198,8 +1205,6 @@
           held.delete(key);
           if (s.started) save();
         }
-      } else if (action === A.INTERACT && isActive) {
-        interactNearest();
       }
     });
   }
