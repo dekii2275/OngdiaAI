@@ -109,3 +109,8 @@ test('Không thoát khỏi web/ bằng %2e%2e', async () => {
   assert.ok([403, 404].includes(res.status));
   assert.notEqual(res.body.toString().slice(0, 20), "const http = require");
 });
+
+test('server.js là văn bản thuần, không chứa byte NUL', () => {
+  const buf = fs.readFileSync(path.join(__dirname, '..', 'server.js'));
+  assert.equal(buf.includes(0), false);
+});
