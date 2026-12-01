@@ -271,13 +271,10 @@ test('Regression Suite 7: Kiểm tra tích hợp mã nguồn các điểm Polish
     'chapter03.js phải bổ sung blocked_path vào s.clues khi can ngăn Bác Mạnh'
   );
 
-  // Chapter 4: cleanup() khi bấm close-bridge-game
+  // Chapter 4: the checked detour can continue directly, and closing practice stops animation.
   const c4Code = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter04.js'), 'utf8');
-  assert.ok(
-    c4Code.includes("cleanup();\r\n      $('modal').hidden = true;") ||
-    c4Code.includes("cleanup();\n      $('modal').hidden = true;"),
-    'chapter04.js phải gọi cleanup() khi đóng close-bridge-game'
-  );
+  assert.match(c4Code, /\$\('bridge-detour'\)\.onclick = completeDetour/);
+  assert.match(c4Code, /\$\('close-detour'\)\.onclick = \(\) => \{ cancelAnimationFrame\(frame\)/);
 
   // Chapter 5: certPraise được lưu giữ trong restore()
   const c5DataCode = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter05-data.js'), 'utf8');

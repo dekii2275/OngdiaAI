@@ -11,6 +11,280 @@
   --actual-vh: var(--app-viewport-height, 100dvh);
 }
 
+.chapter-scene,
+.chapter-interaction {
+  display: contents;
+}
+
+.chapter-markers,
+.chapter-actions {
+  display: none;
+}
+
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 480px) and (orientation: landscape) {
+  .shell:has(.chapter-layout) > header {
+    height: auto;
+    min-height: 54px;
+    padding: 4px 10px;
+    gap: 8px;
+  }
+
+  .shell:has(.chapter-layout) > header :is(.chapter, .brand small, .header-controls .label) {
+    display: none;
+  }
+
+  .shell:has(.chapter-layout) > header .header-controls {
+    gap: 4px;
+  }
+
+  .shell:has(.chapter-layout) > header button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 0 !important;
+  }
+
+  .shell:has(.chapter-layout) > header .radio-led-indicator {
+    display: none;
+  }
+
+  .shell:has(.chapter-layout) > header .brand strong {
+    font-size: 18px;
+  }
+
+  #stage.chapter-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'caption' 'mission' 'scene' 'dialogue' 'actions';
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    background: #0e2024;
+    isolation: isolate;
+  }
+
+  #stage.chapter-layout.screen-shake { animation: none; }
+
+  .chapter-scene {
+    grid-area: scene;
+    position: relative;
+    display: block;
+    height: clamp(124px, 31svh, 246px);
+    overflow: hidden;
+    background: #23393b;
+  }
+
+  #stage.chapter-layout[data-mode='intro'] {
+    display: block;
+    min-height: calc(100svh - 60px);
+  }
+
+  .chapter-layout[data-mode='intro'] .chapter-scene {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+
+  .chapter-layout #intro {
+    position: relative;
+    min-height: inherit;
+    justify-content: center;
+    padding: 18px clamp(16px, 5vw, 36px);
+    background: linear-gradient(90deg, #08181bef, #0a202785);
+  }
+
+  .chapter-layout #intro h1 {
+    font-size: clamp(34px, 11vw, 60px);
+    margin: 10px 0;
+  }
+
+  .chapter-layout #intro p {
+    margin: 8px 0;
+    line-height: 1.6;
+  }
+
+  .chapter-layout #intro .intro-foot {
+    display: none;
+  }
+
+  .chapter-layout #scene-caption,
+  .chapter-layout #mission,
+  .chapter-layout #dialogue {
+    position: static;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .chapter-layout #scene-caption {
+    grid-area: caption;
+    padding: 7px 12px 4px;
+  }
+
+  .chapter-layout #scene-caption h2 {
+    margin: 1px 0 4px;
+    font-size: clamp(18px, 5vw, 24px);
+    line-height: 1.2;
+  }
+
+  .chapter-layout #scene-caption small {
+    letter-spacing: .05em;
+  }
+
+  .chapter-layout #mission {
+    grid-area: mission;
+    border-width: 0 0 1px;
+    padding: 0 12px 8px;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .chapter-layout #mission > small {
+    display: none;
+  }
+
+  .chapter-layout #objective {
+    margin: 0 0 3px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .chapter-layout #spots {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .chapter-layout #party img { height: clamp(68px, 16svh, 128px) !important; }
+  .chapter-layout #party .teacher { left: -30px; }
+  .chapter-layout #party .girl { left: 30px; }
+  .chapter-layout #party .party-minh { left: 59px; }
+  .chapter-layout #minh-world,
+  .chapter-layout #manh-world { max-height: 48%; }
+
+  .chapter-markers {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    display: block;
+  }
+
+  .chapter-layout:not([data-mode='play']) .chapter-markers { display: none; }
+
+  .chapter-marker,
+  .chapter-action-number {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 25px;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    border: 1px solid #f5deb2;
+    color: #172629;
+    background: #f3d89f;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .chapter-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 1px 6px #000a;
+  }
+
+  .chapter-actions {
+    grid-area: actions;
+    display: block;
+    padding: 10px;
+  }
+
+  .chapter-actions h3 {
+    font: 600 14px var(--font-ui, sans-serif);
+    margin: 0 0 7px;
+  }
+
+  .chapter-actions > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .chapter-actions button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    text-align: left;
+    padding: 5px 7px;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .chapter-actions small,
+  .chapter-action-status {
+    display: block;
+    font-size: 12px;
+    line-height: 1.35;
+    letter-spacing: normal;
+    color: #d5bd87;
+  }
+
+  .chapter-action-seen { border-color: #779280; }
+  .chapter-actions .chapter-action-primary { border-color: #d5bd87; background: #243d3e; }
+
+  .chapter-layout #dialogue {
+    grid-area: dialogue;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .chapter-layout #dialogue > div { min-width: 0; }
+  .chapter-layout #dialogue #portrait { width: 43px; height: 50px; }
+  .chapter-layout #dialogue #line { font-size: 15px; line-height: 1.5; }
+  .chapter-layout #dialogue #next { grid-column: 1 / -1; justify-self: end; min-height: 44px; }
+
+  .shell:has(.chapter-layout) > footer {
+    padding: 5px 10px;
+    gap: 4px;
+  }
+
+  .shell:has(.chapter-layout) > footer :is(.help, #save) { display: none; }
+  .shell:has(.chapter-layout) > footer button { min-height: 44px; }
+
+  body:has(.chapter-layout) #panel :is(button, select) { min-height: 44px; }
+  body:has(.chapter-layout) #panel input[type='text'] { font-size: 16px; }
+}
+
+@media (max-width: 1024px) and (max-height: 480px) and (orientation: landscape) {
+  #stage.chapter-layout:not([data-mode='intro']) {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, .92fr);
+    grid-template-areas: 'scene interaction';
+    height: max(172px, calc(100svh - 110px - var(--mobile-safe-bottom)));
+  }
+
+  .chapter-layout:not([data-mode='intro']) .chapter-scene { height: 100%; }
+
+  .chapter-interaction {
+    grid-area: interaction;
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .chapter-layout[data-mode='dialogue'] #mission { display: none; }
+  .chapter-layout #intro h1 { font-size: clamp(28px, 7vw, 42px); }
+  .chapter-layout #intro h1 br { display: none; }
+}
+
 /* 2. Responsive Shell & Viewport */
 @media (max-width: 840px) {
   html, body {

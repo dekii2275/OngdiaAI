@@ -3,19 +3,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Task 3: web/index.html nạp voice-tts.js, nút voice-toggle và có container khảo hạch debrief', () => {
+test('Task 3: Chương 01 nạp voice-tts.js, nút voice-toggle và hiển thị khảo hạch trong phần tổng kết', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../web/index.html'), 'utf8');
   assert.ok(html.includes('voice-tts.js'), 'HTML phải nạp voice-tts.js');
   assert.ok(html.includes('id="voice-toggle"'), 'HTML phải có nút điều khiển voice-toggle');
-  assert.ok(html.includes('id="ch1-debrief-modal"') || html.includes('debrief'), 'Phải có modal hoặc container khảo hạch debrief');
+  const gameJs = fs.readFileSync(path.resolve(__dirname, '../web/js/game.js'), 'utf8');
+  assert.ok(gameJs.includes('id="ch1-debrief-modal"'), 'Phần tổng kết phải tạo khung khảo hạch');
 });
 
 test('Task 3: story.js có lời thoại hỗ trợ tình huống LLM Duyên và Cô Thảo', () => {
   const storyJs = fs.readFileSync(path.resolve(__dirname, '../web/js/story.js'), 'utf8');
   assert.ok(storyJs.includes('ai-duyen-comfort'), 'story.js phải có nhánh ai-duyen-comfort');
   assert.ok(storyJs.includes('ai-thao-safety'), 'story.js phải có nhánh ai-thao-safety');
-  assert.ok(storyJs.includes('30 giây'), 'story.js phải có phân tích ranh giới 30 giây');
-  assert.ok(storyJs.includes('tính mạng con người'), 'story.js phải nhấn mạnh nguyên tắc tính mạng');
+  assert.ok(storyJs.includes('Em cứ đi cùng nhóm'), 'Lời dặn cần hướng người chơi đi cùng nhóm');
+  assert.ok(storyJs.includes('Khi cả nhóm đã an toàn'), 'Lời dặn cần nhấn mạnh ưu tiên an toàn');
 });
 
 test('Task 3: game.js có cơ chế kiểm tra Pass Chương 01 và gọi debrief evaluate trước khi mở Chương 02', () => {
@@ -59,6 +60,6 @@ test('Task 3: game.js có tình huống LLM 1 trấn an Duyên tại tủ đồ 
 
 test('Task 3: game.js có tình huống LLM 2 trao đổi với Cô Thảo về giới hạn an toàn', () => {
   const gameJs = fs.readFileSync(path.resolve(__dirname, '../web/js/game.js'), 'utf8');
-  assert.ok(gameJs.includes('ask-thao-safety'), 'Phải có nút hỏi Cô Thảo về 30 giây an toàn');
+  assert.ok(gameJs.includes('ask-thao-safety'), 'Phải có nút hỏi Cô Thảo khi để quên đồ');
   assert.ok(gameJs.includes('ai-thao-safety'), 'Phải kích hoạt hội thoại ai-thao-safety');
 });

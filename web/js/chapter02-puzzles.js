@@ -8,12 +8,12 @@
       answer: ['group', 'radio', 'move']
     },
     junction: {
-      title: 'Khôi phục biển chỉ đường', kind: 'matching',
-      intro: 'Bảng tuyến ghi: đường đồi 450 m, cầu treo 200 m, đường Bắc 650 m. Các tấm chỉ khoảng cách bị gió xoay lệch; ghép lại đúng ba biển.',
-      hint: 'Đường đồi 450 m · Cầu treo 200 m · Đường Bắc 650 m. Khoảng cách chỉ để định hướng.',
+      title: 'Ba lối đi, ba điều cần xem', kind: 'matching',
+      intro: 'A · Đường chân đồi (450 m), B · Cầu treo (200 m), C · Đường phía Bắc (650 m). Với mỗi lối, em sẽ quan sát điều gì trước?',
+      hint: 'Nhìn loại địa hình của mỗi lối. Khoảng cách giúp định hướng, điều kiện thực tế mới giúp chọn đường.',
       rows: [['hill', 'A · Đường chân đồi'], ['suspension', 'B · Cầu treo'], ['north', 'C · Đường phía Bắc']],
-      options: [['200', '200 m'], ['650', '650 m'], ['450', '450 m']],
-      answer: { hill: '450', suspension: '200', north: '650' }
+      options: [['bridge', 'Dòng nước và khu vực dưới cầu'], ['road', 'Mặt đường và thông tin từ bác Mạnh'], ['slope', 'Đất và đá ở sườn dốc']],
+      answer: { hill: 'slope', suspension: 'bridge', north: 'road' }
     },
     north: {
       title: 'Đối chiếu điều kiện tuyến dự phòng', kind: 'matching',

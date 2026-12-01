@@ -197,6 +197,7 @@ body {
 }
 
 .dialogue-avatar-wrap {
+  position: relative;
   width: 72px;
   height: 72px;
   min-width: 72px;
@@ -211,11 +212,17 @@ body {
 }
 
 .speaker-avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
+  position: absolute;
+  top: -15%;
+  left: 50%;
+  width: 235%;
+  height: auto;
+  transform: translateX(-50%);
 }
+
+.speaker-avatar-img[data-emotion='worried'] { filter: saturate(.85); }
+.speaker-avatar-img:is([data-emotion='encouraging'], [data-emotion='relieved']) { filter: brightness(1.06) saturate(1.12); }
+.speaker-avatar-img[data-emotion='serious'] { filter: contrast(1.12); }
 
 .dialogue-content {
   display: flex;
@@ -495,12 +502,31 @@ body {
 }
 
 /* Responsive for Mobile/Tablet */
+#observation-list { display: none; }
+
 @media (max-width: 768px) {
+  body { align-items: flex-start; }
+  #game-app { min-height: 100svh; border-radius: 0; }
+  #top-bar { padding: 5px max(8px, env(safe-area-inset-right)) 5px max(8px, env(safe-area-inset-left)); gap: 6px; }
+  #top-bar .header-controls { gap: 4px; }
+  #top-bar .control-btn { min-width: 44px; min-height: 44px; padding: 3px 6px; }
+  #top-bar :is(.badge, .mission-subtitle, .control-label) { display: none; }
   .mission-title { font-size: 15px; }
+  #stage-canvas { max-height: 32svh; }
+  #dialogue-box { padding: 10px 12px; }
   .speech-bubble { font-size: 16px; }
-  .choices-panel { grid-template-columns: 1fr; }
+  .choices-panel { grid-template-columns: 1fr; padding: 8px 12px; gap: 6px; }
   .cards-grid { grid-template-columns: 1fr; }
   .pictures-grid { grid-template-columns: 1fr; }
+  #observation-list:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 5px 8px; }
+  #observation-list button { min-height: 44px; padding: 3px; font-family: inherit; font-size: 13px; font-weight: 600; color: #253a2b; background: #fff9e9; border: 1px solid #aa996e; border-radius: 5px; }
+  #observation-list button span { margin-inline-end: 3px; }
+  .cue-hotspot { pointer-events: none; height: 24px; width: 24px; padding: 0; justify-content: center; }
+  .cue-hotspot .hotspot-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cue-hotspot, .intro-shot { animation: none; transition: none; }
 }
 
 /* Cinematic Storyboard Intro */

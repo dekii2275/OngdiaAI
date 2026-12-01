@@ -1,15 +1,15 @@
 # Game Giải Đố Cốt Truyện 2D — Cơn Mưa Lớn & Sau Cơn Mưa (Trọn Vẹn 5 Chương)
 
-**Phiên bản Nâng Cấp Toàn Diện (Creative & Interactive Architecture): Tích hợp Voice TTS 6 nhân vật, Dynamic FX, Mini-sequence WASD tình huống và 4 Bộ Router AI Google Gemini thông minh.**
+**Bản web tối ưu cho điện thoại với cảnh, thoại và danh sách việc có thể làm tách riêng.**
 
 Dự án giáo dục tương tác 2D trên nền Canvas & HTML5/CSS3 hiện đại, hướng dẫn học sinh và thanh thiếu niên kỹ năng sống còn, sơ tán phòng tránh lũ quét, sạt lở đất và cứu hộ khẩn cấp tại miền núi Việt Nam.
 
 Chơi trực tiếp tại `http://localhost:4173`:
 - **Chương 01:** Lớp 4B trong giờ ra chơi mưa lớn (`web/index.html`)
 - **Chương 02:** Ba con đường sơ tán (`web/chapter02.html`)
-- **Chương 03:** Vết nứt sườn đồi — Cứu hộ địa chất & Bộ đàm AI (`web/chapter03.html`)
-- **Chương 04:** Chia cắt & Cứu bạn học — Phác đồ cầu tre & Đàm thoại tâm lý (`web/chapter04.html`)
-- **Chương 05:** Đỉnh đồi an toàn — Tác chiến cứu nạn, Y tế sau bão & Cấp chứng nhận (`web/chapter05.html`)
+- **Chương 03:** Vết nứt sườn đồi và báo cho người lớn (`web/chapter03.html`)
+- **Chương 04:** Giúp Minh đi cùng cô và chọn lối vòng (`web/chapter04.html`)
+- **Chương 05:** Điểm danh, nhận diện tình huống cần trợ giúp và nhận chứng nhận (`web/chapter05.html`)
 - **Phân đoạn "Sau Cơn Mưa":** Hành trình sư phạm dành cho học sinh Lớp 3–5 (`web/sau-con-mua.html`)
 
 ---
@@ -29,39 +29,25 @@ Tích hợp Web Speech Synthesis API với cấu hình âm điệu (`pitch`) và
 ### 2. ⚡ Hiệu Ứng Đồ Họa Cảm Xúc (Dynamic FX & Atmosphere)
 Mỗi phân cảnh đều được tăng cường hiệu ứng thị giác điện ảnh CSS/Canvas:
 - **Screen Shake (Rung Chấn Địa Chấn):** Rung lắc khung nhìn mạnh mẽ khi xảy ra tiếng nổ sườn đồi, đá tảng sạt trượt chặn lối hoặc đá lăn nguy hiểm.
-- **Bridge Sway & Flood Currents (Cầu Tre Đu Đưa & Dòng Lũ Xoáy):** Dòng xoáy nước lũ cuộn bọt đỏ ngầu dưới chân cầu kết hợp mô phỏng con lắc vật lý khiến nhịp cầu tre dao động lắc lư liên tục.
 - **Sunrise Glow (Rạng Đông Hy Vọng):** Vầng hào quang bình minh tỏa sáng ấm áp trên đỉnh đồi xua tan đêm mưa bão kinh hoàng.
 - **Hearth Fire (Ngọn Lửa Sưởi Ấm):** Ánh lửa bập bùng sinh động bên trong Nhà văn hóa cộng đồng, lan tỏa hơi ấm và niềm tin cho các nạn nhân được cứu sống.
 
-### 3. 🕹️ Cơ Chế Di Chuyển WASD Tình Huống (Situational WASD Traversal)
-Học sinh trực tiếp điều khiển nhân vật vượt qua các thử thách sinh tồn độc đáo ở từng chương:
-- **Chương 1:** Điều khiển bước chân luồn lách qua các dãy bàn ghế nghiêng đổ và hành lang ngập nước.
-- **Chương 2:** Dò từng phiến đá bước dã chiến băng qua dòng nước tràn ngập đường liên thôn.
-- **Chương 3:** Dùng phím điều hướng kết hợp **Gậy Dò Đường** bước trên gờ đá kiên cố để né bùn nhão hút chân.
-- **Chương 4 — Mini-sequence Vượt Cầu Tre Rung Lắc:** Giữ thăng bằng cho bạn Minh bằng phím `A`/`D` (nghiêng người) trong vùng an toàn (33% – 67%) đồng thời nhấn giữ `W`/`Space` để bước tới thận trọng.
-- **Chương 5 — Dẫn Đầu Đội Ngũ An Toàn:** Cầm nhịp bước chân đưa toàn bộ đoàn di tản 5 người vững vàng tiến qua cổng Trạm chỉ huy đỉnh đồi.
+### 3. Chơi bằng cảm ứng hoặc bàn phím
 
-### 4. 🧠 Bộ Tứ Router AI Google Gemini Thông Minh (AI Backend Handlers)
-Hệ thống kết nối trực tiếp mô hình **Google Gemini 2.5/3.5 Flash Lite** (kèm bộ Fallback chuẩn quân sự bảo đảm Zero-Hang / Không bao giờ treo game):
-1. **Khảo Hạch AI Vấn Đáp Cuối Mỗi Chương (`/api/debrief/evaluate`):**
-   - Đánh giá câu trả lời tự luận của người chơi về bài học sinh tồn của chương.
-   - Khắt khe từ chối các câu trả lời liều mạng (quay lại lấy tiền bạc, trèo qua đá lăn, lội qua nước sâu) và cấp thẻ **PASS CHƯƠNG** khi học sinh hiểu thấu đáo nguyên tắc "Tính mạng là trên hết".
-2. **Phác Đồ Cầu Tre Chiến Thuật (`/api/tactical/bridge-blueprint`):**
-   - Giám định 3 điểm dị thường (mối mộc đầu cầu, thân tre trơn trượt giữa dòng, mố đá sạt trượt bờ đối diện).
-   - Xuất phác đồ phân bổ phân khu nguy hiểm và quy tắc bước đi an toàn.
-3. **Biên Tập Bức Điện Quân Báo Cứu Nạn (`/api/tactical/incident-dispatch`):**
-   - Tổng hợp toàn bộ hiểm họa thực địa trên toàn tuyến (sạt taluy âm, đứt gãy điện lực, chia cắt cô lập).
-   - Soạn thảo bức điện khẩn cấp chuẩn nghi thức quốc phòng gửi Ban Chỉ huy Tìm kiếm Cứu nạn Huyện.
-4. **Phản Biện Khủng Hoảng Y Tế Sau Bão (`/api/medical/triage-solver`):**
-   - Giải quyết 3 ca khẩn cấp theo phác đồ y khoa hiện đại:
-     * *Ca 1 — Hạ thân nhiệt:* Lau khô, ủ ấm nhiều lớp, uống nước gừng đường ấm, kiên quyết chống cạo gió hay hơ sát lửa bỏng.
-     * *Ca 2 — Vết thương rách sâu nhiễm bẩn:* Rửa nước muối sinh lý, sát khuẩn povidone iodine, băng ép vô trùng cầm máu; loại trừ việc đắp lá cây/bùn đất hoại tử.
-     * *Ca 3 — Ngạt khí than phòng kín (CO Hazard):* Khẩn cấp mở toang cửa sổ thông khí và dập tắt di chuyển lò than ra hiên thoáng.
+Trên điện thoại, các nút thao tác nằm dưới cảnh khi chơi dọc và cạnh cảnh khi chơi ngang. Những số trên ảnh tương ứng với các nút quan sát. Trên máy tính, người chơi có thể bấm trực tiếp trong cảnh hoặc dùng các phím điều khiển hiện trong game.
+
+- **Chương 1:** Quyết định có đi cùng cô ngay hay xem sơ đồ và thử khóa tủ trong lớp.
+- **Chương 2:** Xem các dấu hiệu chính, so sánh ba lối và đi cùng đoàn qua Cầu Bắc đã được kiểm tra trong câu chuyện.
+- **Chương 3:** Quan sát ảnh cận cảnh, nhận diện dấu hiệu và báo cho người lớn.
+- **Chương 4:** Chọn cách giúp Minh, báo về cầu hỏng và đi theo lối vòng đã được kiểm tra trong câu chuyện.
+- **Chương 5:** Xác nhận đủ người, nhận diện lúc cần báo người lớn và ôn nhanh để nhận chứng nhận.
+
+### 4. Hội thoại và nhận xét tùy chọn
+
+Luồng chơi chính dùng các lựa chọn có phản hồi trong game. Một số cảnh cho gửi thêm lời giải thích, nhắn qua bộ đàm hoặc soạn báo cáo để nhận phản hồi từ máy chủ. Nhận dạng giọng nói phụ thuộc vào khả năng hỗ trợ của trình duyệt.
 
 ### 5. 📜 Giấy Chứng Nhận Vinh Danh Cá Nhân Hóa (Personalized Certificate)
-Sau khi vượt qua Khảo Hạch Tốt Nghiệp Toàn Khóa ở Chương 5:
-- AI phân tích phong cách chỉ huy và các quyết định của người chơi để **khắc lời khen danh dự cá nhân hóa** trực tiếp lên Giấy Chứng Nhận.
-- Lời khen được lưu trữ vĩnh viễn trong State Storage (`certPraise`), tự động hiển thị lại khi xem bằng khen hoặc tải lại trang.
+Sau phần ôn cuối Chương 5, game cấp chứng nhận và lưu lời khen (`certPraise`) cùng tiến trình trên trình duyệt để có thể mở lại.
 
 ---
 
@@ -79,10 +65,10 @@ Sau khi vượt qua Khảo Hạch Tốt Nghiệp Toàn Khóa ở Chương 5:
        ▼ (Bộ đàm AI kênh Trưởng làng & Can ngăn Bác Mạnh)
 [Chương 4: Chia Cắt & Cứu Bạn Học]
        │
-       ▼ (Thuyết phục Minh, Phác đồ cầu tre & WASD vượt cầu)
+       ▼ (Giúp Minh đi cùng cô, báo cầu hỏng và chọn lối vòng)
 [Chương 5: Đỉnh Đồi An Toàn & Tổng Kết Toàn Tuyến]
        │
-       ▼ (Điện báo Huyện, Xử lý Y tế 3 ca & Nhận Bằng Khen Khắc Tên)
+       ▼ (Điểm danh, nhận diện tình huống cần giúp và ôn nhanh)
 [CHỨNG NHẬN CHIẾN SĨ AN TOÀN PHÒNG CHỐNG THIÊN TAI]
 ```
 
@@ -100,7 +86,7 @@ npm install
 # GEMINI_API_KEY=your_actual_gemini_api_key
 ```
 
-*(Lưu ý: Hệ thống đã tích hợp sẵn cơ chế Safe Mock Fallback tự động nhận diện nếu chưa cấu hình API Key hoặc khi mạng gián đoạn, đảm bảo trải nghiệm chơi mượt mà 100%).*
+Các lựa chọn chính trong game hoạt động khi máy chủ AI chưa cấu hình hoặc không phản hồi.
 
 ### 2. Chạy Ứng Dụng
 ```powershell
@@ -125,4 +111,4 @@ Chạy lệnh kiểm thử:
 ```powershell
 npm test
 ```
-Tất cả các bài kiểm thử đều đạt chuẩn 100% PASS, không lỗi, không hồi quy.
+Các bài kiểm tra trên Chrome có thể chạy bằng `npm run test:browser` và `npm run test:chapter02` khi server đang chạy. `npm run test:budget` tự khởi động server cục bộ để đo tải mở đầu.

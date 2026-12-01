@@ -230,6 +230,7 @@
   // Update View & Character Positions
   function setView(viewName) {
     if (!els.bgLayer) return;
+    document.getElementById('observation-list').hidden = viewName !== 'school';
 
     if (viewName === 'school') {
       els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_school.webp')}')`;
@@ -263,8 +264,8 @@
   function updateSpeakerPortrait(charId, emotion) {
     if (!els.speakerAvatar) return;
     const cid = charId || 'teacher';
-    const emo = emotion || 'neutral';
-    els.speakerAvatar.src = `assets/sau-con-mua/portraits/${cid}_${emo}.webp`;
+    els.speakerAvatar.src = `assets/sau-con-mua/characters/${cid}.webp`;
+    els.speakerAvatar.dataset.emotion = emotion || 'neutral';
   }
 
   function renderDialogue(speaker, text, charId, emotion) {
@@ -665,6 +666,18 @@
   }
 
   function setupHotspots() {
+    document.getElementById('observation-list')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-cue-for]');
+      if (button) document.getElementById(button.dataset.cueFor)?.click();
+    });
+    const compact = window.matchMedia('(max-width: 768px)');
+    const updateFocus = () => {
+      [els.hotspotCrack, els.hotspotTree, els.hotspotStream].forEach(button => {
+        if (button) button.tabIndex = compact.matches ? -1 : 0;
+      });
+    };
+    compact.addEventListener('change', updateFocus);
+    updateFocus();
     if (els.hotspotCrack) {
       els.hotspotCrack.onclick = () => {
         playClickSound();
@@ -713,7 +726,9 @@
     if (els.btnSound) {
       els.btnSound.onclick = () => {
         soundEnabled = !soundEnabled;
-        els.btnSound.textContent = soundEnabled ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+        els.btnSound.setAttribute('aria-pressed', String(soundEnabled));
+        document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        document.getElementById('sound-label').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
         if (speechEngine) speechEngine.toggle(soundEnabled);
         if (ambientEngine) ambientEngine.toggle(soundEnabled);
       };

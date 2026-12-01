@@ -172,19 +172,19 @@ test('Task 4: Cả 6 file HTML đều liên kết offline-fallback.js', () => {
   }
 });
 
-test('Task 4: Toàn bộ các API caller (Ch1 -> Ch5) đều tích hợp timeout 8s và chuyển mạch OfflineFallback', () => {
-  const callers = [
-    'web/js/game.js',
-    'web/js/radio-ai.js',
-    'web/js/chapter02.js',
-    'web/js/chapter03.js',
-    'web/js/chapter04.js',
-    'web/js/chapter05.js'
-  ];
+test('API callers có timeout và đường tiếp tục khi không nhận được phản hồi', () => {
+  const callers = {
+    'web/js/game.js': /OfflineFallback/,
+    'web/js/radio-ai.js': /OfflineFallback/,
+    'web/js/chapter02.js': /OfflineFallback/,
+    'web/js/chapter03.js': /let reply = talk\.storyReply/,
+    'web/js/chapter04.js': /catch[\s\S]*Em có thể chọn một lời ở trên/,
+    'web/js/chapter05.js': /dispatchResult\?\.reportText\s*\|\|\s*`Cả nhóm 5 người/,
+  };
 
-  for (const rel of callers) {
+  for (const [rel, fallback] of Object.entries(callers)) {
     const code = fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
-    assert.ok(code.includes('OfflineFallback'), `${rel} phải tham chiếu OfflineFallback`);
+    assert.match(code, fallback, `${rel} cần nhánh tiếp tục khi mất kết nối`);
     assert.ok(code.includes('8000') || code.includes('AbortController'), `${rel} phải có timeout bảo vệ với AbortController`);
   }
 });

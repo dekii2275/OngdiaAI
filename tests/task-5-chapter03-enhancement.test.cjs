@@ -36,18 +36,23 @@ test('Task 5: chapter03.js có tình huống LLM 2 can ngăn Bác Mạnh không 
   assert.ok(js.includes('đá tảng') || js.includes('trèo qua') || js.includes('rêu trơn'), 'Phải có nội dung can ngăn trèo qua đá tảng rêu trơn');
 });
 
-test('Task 5: chapter03.js có mini-sequence WASD vượt khúc cua suối bùn với gậy dò đường', () => {
-  const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter03.js'), 'utf8');
-  assert.ok(js.includes('mudflow-minigame') || js.includes('startMudflowWalk') || js.includes('crossMudflow'), 'Phải có hàm mini-sequence vượt suối bùn');
-  assert.ok(js.includes('gậy dò đường') || js.includes('probe'), 'Phải có cơ chế gậy dò đường');
-  assert.ok(js.includes('bùn lún') || js.includes('vũng bùn'), 'Phải có nguy cơ vũng bùn lún');
-  assert.ok(js.includes('gờ đá') || js.includes('stone ridge'), 'Phải có cơ chế bước trên gờ đá an toàn');
+test('Khúc cua nước tràn mở đường khi người chơi ở cùng nhóm và chờ chỉ dẫn', () => {
+  const { puzzles, correct } = require('../web/js/chapter03-puzzles.js');
+  const data = require('../web/js/chapter03-data.js');
+  const state = data.restore({ scene: 'mudflow_bend', started: true });
+  assert.equal(puzzles.mudflow_bend.kind, 'choice');
+  assert.equal(correct('mudflow_bend', 'cross'), false);
+  assert.equal(correct('mudflow_bend', 'split'), false);
+  assert.equal(data.canTravel(state, 'boulder_pass'), false);
+  assert.equal(correct('mudflow_bend', 'detour'), true);
+  state.solved.push('mudflow_bend');
+  assert.equal(data.canTravel(state, 'boulder_pass'), true);
 });
 
-test('Task 5: chapter03.js có khảo hạch AI kết thúc chương cấp PASS CHƯƠNG 03', () => {
+test('Chương 03 có phần ôn nhanh và nhận xét AI tùy chọn', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter03.js'), 'utf8');
-  assert.ok(js.includes('/api/debrief/evaluate'), 'Phải gọi API khảo hạch cuối chương');
-  assert.ok(js.includes('Khi phát hiện vết nứt sườn đồi hình cánh cung và rặng tre nghiêng về phía taluy âm'), 'Câu hỏi khảo hạch phải đúng câu hỏi sư phạm');
+  assert.ok(js.includes('/api/debrief/evaluate'), 'Có API nhận xét lời giải thích tùy chọn');
+  assert.ok(js.includes('Khi thấy đất nứt và cây nghiêng trên sườn đồi'));
   assert.ok(js.includes('PASS CHƯƠNG 03: ĐỘI VIÊN TRINH SÁT ĐỊA HÌNH'), 'Phải cấp danh hiệu PASS CHƯƠNG 03: ĐỘI VIÊN TRINH SÁT ĐỊA HÌNH');
   assert.ok(js.includes('chapter04.html'), 'Phải mở khóa liên kết tới Chương 04');
 });

@@ -47,11 +47,28 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   };
   const click = async selector => {
     await evaluate(`(() => { const e=document.querySelector(${JSON.stringify(selector)}); if(!e || e.disabled || e.closest('[hidden]')) throw Error('Unavailable: '+${JSON.stringify(selector)}); if(e.click)e.click();else e.dispatchEvent(new MouseEvent('click',{bubbles:true})); return true; })()`);
-    if (selector.includes('data-spot')) for (let i = 0; i < 160; i++) {
+    if (selector.includes('data-spot')) await waitForWalk(selector);
+  };
+  async function waitForWalk(selector) {
+    for (let i = 0; i < 160; i++) {
       if (await evaluate("document.querySelector('#world').dataset.walking!=='true'")) break;
       await wait(50);
       if (i === 159) throw new Error('Walk failed to arrive: ' + selector);
     }
+  }
+  const touch = async selector => {
+    const point = await evaluate(`(() => {
+      const button = document.querySelector(${JSON.stringify(selector)});
+      const r = button.getBoundingClientRect();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (r.width < 44 || r.height < 44 || !button.contains(document.elementFromPoint(x, y))) {
+        throw Error('Touch target blocked or too small: ' + ${JSON.stringify(selector)});
+      }
+      return { x, y };
+    })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if (selector.includes('data-chapter-action')) await waitForWalk(selector);
   };
   const readState = () => evaluate("JSON.parse(localStorage.getItem('ongdia.scene1.v1'))");
   const dialogue = () => evaluate("document.querySelector('#dialogue').hidden");
@@ -63,9 +80,14 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
       portraitSpeakers.add(speaker); await screenshot('portrait-' + speaker);
     }
     await click('#next'); if (++count > 150) throw new Error('Dialogue stalled');
-  } };
+  } return count; };
   async function verifyHandoff(hasBear){
+    assert.equal(await evaluate("document.querySelector('#next-chapter').hidden"), true);
+    await click('[data-recap-choice="return"]');
+    assert.equal((await readState()).debriefPassed, false, 'an unsafe choice must not unlock the next chapter');
+    await click('[data-recap-choice="group"]');
     const before=await readState();
+    assert.equal(before.debriefPassed, true, 'a correct touch choice completes the recap without an AI request');
     await click('#next-chapter');for(let i=0;i<200&&!(await evaluate("location.pathname.endsWith('chapter02.html')&&!!document.querySelector('#intro')").catch(()=>false));i++)await wait(100);await wait(300);
     assert.equal(await evaluate("document.querySelector('#intro').hidden"),true,'chapter link enters the story without a second title screen');
     const linked=await evaluate("JSON.parse(localStorage.getItem('ongdia.chapter02.v2'))");
@@ -83,8 +105,9 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
     assert.equal((await evaluate("JSON.parse(localStorage.getItem('ongdia.chapter02.v2'))")).origin.id,before.runId);
     await send('Page.navigate',{url:baseURL+'/web/index.html'});await wait(500);await click('#continue');
     assert.equal((await readState()).Scene1Completed,true);
+    assert.equal(await evaluate("document.querySelector('#next-chapter').hidden"), false, 'a completed recap must remain available after reload');
   }
-  const screenshotDirectory = path.join(root, 'output', 'qa', 'map');
+  const screenshotDirectory = process.env.QA_OUTPUT_DIR || path.join(root, 'output', 'qa', 'map');
   const screenshot = async name => { await evaluate("document.querySelector('#toast')?.setAttribute('hidden','')"); const shot = await send('Page.captureScreenshot', { format: 'png' }); await fs.writeFile(path.join(screenshotDirectory, name + '.png'), Buffer.from(shot.data, 'base64')); };
   await fs.mkdir(screenshotDirectory, { recursive: true });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
@@ -153,7 +176,7 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
     assert.ok(result.fonts.some(font => font.familyName === family && font.isCustomFont), selector + ' must use bundled Vietnamese font');
   }
   await screenshot('01-title');
-  await click('#start'); await drain();
+  await click('#start'); const openingCount = await drain();
   assert.equal((await readState()).phase, 'explore');
   assert.equal(await evaluate("document.querySelector('#near-label').hidden"), true, 'idle hints must not reveal distant objects');
   // Inspect a real pointer target and verify the first frame has no teleport/dialogue.
@@ -170,7 +193,8 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
     assert.deepEqual(runtimeErrors, []); console.log('Walking sprite visual QA passed.'); return;
   }
   for (let i = 0; i < 160; i++) { if (!(await dialogue())) break; await wait(50); }
-  await drain(); await click('#choice-search'); await drain();
+  assert.ok(openingCount + await drain() <= 6, 'first story choice must arrive within six dialogue advances');
+  await click('#choice-search'); await drain();
   assert.equal((await readState()).phase, 'puzzle');
   await screenshot('02-classroom');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA' });
@@ -223,20 +247,31 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await click('#understood'); await drain();
   for (let i = 0; i < 3; i++) { await click('[data-spot="follow"]'); await drain(); }
   assert.equal((await readState()).Scene1Completed, true);
-  // The initial safety choice promises one attempt; the first wrong code must end the puzzle.
+  // The initial safety choice takes the group straight to the teacher and spends no lock attempt.
   await click('#replay'); await drain(); await click('[data-spot="duyen"]'); await drain(); await click('#choice-leave'); await drain();
-  await wrong();
-  assert.equal((await readState()).EvacuatedWithoutBear, true); assert.equal((await readState()).SafeTime, 2);
+  assert.equal((await readState()).EvacuatedWithoutBear, true); assert.equal((await readState()).SafeTime, 3);
+  assert.equal((await readState()).LockerAttempt, 0); assert.equal((await readState()).phase, 'rules');
   await click('#understood'); await drain();
   for (let i = 0; i < 3; i++) { await click('[data-spot="follow"]'); await drain(); }
   assert.equal((await readState()).Scene1Completed, true);
-  // Mobile layout and camera must make the far-right clue reachable after moving.
-  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await click('#replay'); await drain(); await click('[data-spot="duyen"]'); await drain(); await click('#choice-search'); await drain();
+  // Touch actions must reach the off-camera clue, and the first dialogue must stay reachable when rotated.
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await click('#replay'); await evaluate('window.scrollTo(0, 0)'); await wait(100);
+  await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 370, deviceScaleFactor: 1, mobile: true });
+  await wait(150); await touch('#next');
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+  await wait(150); await drain(); await touch('[data-chapter-action="duyen"]'); await drain(); await touch('#choice-search'); await drain();
   await screenshot('08-mobile-classroom');
-  await click('[data-spot="poster"]'); await drain(); await screenshot('09-mobile-map');
+  await touch('[data-chapter-action="poster"]'); await drain(); await screenshot('09-mobile-map');
   const bounds = await evaluate("(() => {const p=document.querySelector('#panel').getBoundingClientRect(); return {left:p.left,right:p.right,top:p.top,bottom:p.bottom,width:innerWidth,height:innerHeight};})()");
   assert.ok(bounds.left >= 0 && bounds.right <= bounds.width + 1 && bounds.bottom <= bounds.height + 1);
+  const oldSave = await evaluate("JSON.stringify({...SceneModel.fresh(), started:true, dialogue:{id:'opening', index:16}, location:'classroom'})");
+  const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('ongdia.scene1.v1', ${JSON.stringify(oldSave)})` });
+  await send('Page.reload'); await wait(500);
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  await click('#continue'); await drain();
+  assert.equal((await readState()).phase, 'explore', 'a save made during the longer dialogue must resume normally');
   assert.deepEqual(runtimeErrors, []);
   assert.deepEqual(resourceErrors, [], 'no broken character or font URLs');
   assert.equal(portraitSpeakers.size, 5, 'all five characters must have rendered portraits');

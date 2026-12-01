@@ -8,7 +8,7 @@
     version: 1, runId: null, started: false, phase: 'intro', location: 'exterior',
     SafeTime: 3, LockerOpened: false, EvacuatedWithoutBear: false,
     ClueBoardFound: false, RouteUnderstood: false, LockerAttempt: 0,
-    Scene1Completed: false, SafetyIntervention: false, PrioritizedLeaving: false,
+    Scene1Completed: false, SafetyIntervention: false, PrioritizedLeaving: false, debriefPassed: false,
     LeftAtLowTime: false, TriedBeforeClue: false, HintLevel: 0, LastChoiceMade: false,
     routeStarted: false, routeProgress: 0, lockInput: [], visited: [],
     inventory: [], dialogue: null, player: { x: 51, y: 84 }, escortX: 35, escortMoving: false,
@@ -60,7 +60,18 @@
       case 'NEXT_LINE': if (s.dialogue) s.dialogue.index++; break;
       case 'END_DIALOGUE': s.dialogue = null; break;
       case 'PHASE': if (PHASES.includes(action.phase)) s.phase = action.phase; break;
-      case 'INITIAL_CHOICE': s.PrioritizedLeaving = action.leave; s.phase = 'puzzle'; s.dialogue = { id: action.leave ? 'choice-leave' : 'choice-search', index: 0 }; break;
+      case 'INITIAL_CHOICE':
+        if (action.leave) {
+          s.PrioritizedLeaving = true;
+          s.EvacuatedWithoutBear = true;
+          s.phase = 'teacher';
+          s.dialogue = { id: 'teacher-leave', index: 0 };
+        } else {
+          s.PrioritizedLeaving = false;
+          s.phase = 'puzzle';
+          s.dialogue = { id: 'choice-search', index: 0 };
+        }
+        break;
       case 'LOCATION': if (['exterior', 'classroom', 'hallway'].includes(action.location)) s.location = action.location; break;
       case 'HALLWAY':
         s.phase = 'hallway'; s.location = 'hallway'; s.player = { x: 23, y: 84 }; s.escortX = 35; s.escortMoving = false; s.hallwayStep = 0;
@@ -97,7 +108,7 @@
     if (!raw || raw.version !== 1 || typeof raw.started !== 'boolean' || !PHASES.includes(raw.phase)) return null;
     const s = fresh();
     s.runId = typeof raw.runId === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(raw.runId) ? raw.runId : null;
-    for (const key of ['started', 'LockerOpened', 'EvacuatedWithoutBear', 'ClueBoardFound', 'RouteUnderstood', 'Scene1Completed', 'SafetyIntervention', 'PrioritizedLeaving', 'LeftAtLowTime', 'TriedBeforeClue', 'routeStarted', 'hallwayTalked', 'LastChoiceMade', 'escortMoving']) s[key] = raw[key] === true;
+    for (const key of ['started', 'LockerOpened', 'EvacuatedWithoutBear', 'ClueBoardFound', 'RouteUnderstood', 'Scene1Completed', 'SafetyIntervention', 'PrioritizedLeaving', 'LeftAtLowTime', 'TriedBeforeClue', 'routeStarted', 'hallwayTalked', 'LastChoiceMade', 'escortMoving', 'debriefPassed']) s[key] = raw[key] === true;
     s.SafeTime = Number.isInteger(raw.SafeTime) ? Math.max(0, Math.min(3, raw.SafeTime)) : 3;
     s.LockerAttempt = Number.isInteger(raw.LockerAttempt) ? Math.max(0, raw.LockerAttempt) : 0;
     s.HintLevel = Number.isInteger(raw.HintLevel) ? Math.max(0, Math.min(4, raw.HintLevel)) : 0;
@@ -121,7 +132,7 @@
     const result = [];
     if (s.ClueBoardFound && s.HintLevel < 2) result.push('Nhà quan sát');
     if (s.LockerOpened && s.LockerAttempt === 1) result.push('Giải mã');
-    if (s.LeftAtLowTime) result.push('An toàn trước tiên');
+    if (s.LeftAtLowTime || (s.PrioritizedLeaving && s.EvacuatedWithoutBear)) result.push('An toàn trước tiên');
     if (s.ClueBoardFound && !s.TriedBeforeClue && s.LockerAttempt > 0) result.push('Không thử đại');
     return result;
   }

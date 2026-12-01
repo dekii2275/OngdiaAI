@@ -43,7 +43,8 @@
         <button id="settings" class="icon-button" aria-label="Cài đặt và hướng dẫn" title="Cài đặt">⚙</button>
       </div>
     </header>
-    <section id="stage" class="stage" aria-label="Không gian trò chơi">
+    <div id="chapter-play" class="chapter-play">
+      <section id="stage" class="stage" aria-label="Không gian trò chơi">
       <div id="world" class="world exterior"><div id="background" class="background"></div>
         <div class="weather-tint"></div><canvas id="rain" class="rain" aria-hidden="true"></canvas>
         <div id="props" class="props" aria-hidden="true"></div>
@@ -61,7 +62,7 @@
       </div>
       <div id="hud" class="hud" hidden>
         <div class="objective-card"><span class="eyebrow">NHIỆM VỤ HIỆN TẠI</span><p id="objective"></p><span id="location-label" class="location-label"></span></div>
-        <div id="safe-card" class="safe-card"><span class="eyebrow">THỜI GIAN AN TOÀN</span><div id="safe-dots" aria-live="polite"></div><small>Quan sát. Bình tĩnh. Đi cùng nhau.</small></div>
+        <div id="safe-card" class="safe-card"><span class="eyebrow">LƯỢT THỬ CÒN LẠI</span><div id="safe-dots" aria-live="polite"></div></div>
       </div>
       <div id="near-label" class="near-label" hidden></div>
       <div id="title-screen" class="title-screen">
@@ -77,16 +78,24 @@
         <a id="sau-con-mua-entry" href="sau-con-mua.html" class="text-button" style="margin-top:8px;color:#88c0a8;font-weight:600">Phân đoạn Sau Cơn Mưa (Lớp 3–5) →</a>
         <span class="title-foot">KHÁM PHÁ · SUY LUẬN · ĐI CÙNG NHAU</span>
       </div>
+        <div class="vignette" aria-hidden="true"></div>
+      </section>
       <section id="dialogue" class="dialogue" aria-label="Hội thoại" hidden>
         <canvas id="portrait" width="150" height="160" class="portrait" aria-hidden="true"></canvas>
         <div class="dialogue-body"><div class="speaker-row"><span id="speaker"></span><span id="speaker-role"></span></div><p id="line" aria-live="polite"></p></div>
         <button id="next" class="next-button" aria-label="Tiếp tục hội thoại">Tiếp tục <span>↵</span></button>
       </section>
+      <nav id="chapter-actions" aria-label="Việc có thể làm" hidden>
+        <button type="button" class="primary" data-chapter-action="duyen" hidden>Nói chuyện với Duyên</button>
+        <button type="button" data-chapter-action="poster" hidden>Xem sơ đồ</button>
+        <button type="button" data-chapter-action="locker" hidden>Mở tủ của Duyên</button>
+        <button type="button" data-chapter-action="door" hidden>Đi cùng cô</button>
+        <button type="button" class="primary" data-chapter-action="follow" hidden>Theo cô Thảo</button>
+      </nav>
       <div id="overlay" class="overlay" hidden><section id="panel" class="panel" role="dialog" aria-modal="true" aria-label="Tương tác"></section></div>
-      <!-- debrief evaluation panel -->
       <div id="toast" class="toast" role="status" hidden></div>
-      <div class="vignette" aria-hidden="true"></div>
-    </section>
+    </div>
+    <div id="chapter-movement"></div>
     <footer class="bottom-bar">
       <div class="controls-help"><span>Bấm để đi &amp; khám phá</span><span class="help-divider">·</span><kbd>WASD</kbd><span>di chuyển</span><kbd>E</kbd><span>tương tác gần</span></div>
       <div class="footer-actions"><button id="hint">✧ <span>Gợi ý</span></button><button id="journal">▤ <span>Sổ tay</span><i id="journal-dot" hidden></i></button><button id="inventory">▱ <span>Túi đồ</span><span id="item-count">0</span></button></div>

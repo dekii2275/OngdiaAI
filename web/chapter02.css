@@ -27,15 +27,21 @@
 .puzzle-slots li{counter-increment:slot;min-height:65px;padding:12px;background:#0b1d22;border:1px dashed #d5bd8760;font-size:13px;line-height:1.7}
 .puzzle-slots li::before{content:counter(slot);display:inline-grid;place-items:center;width:23px;height:23px;margin-right:9px;border:1px solid var(--line);border-radius:50%;color:var(--gold)}
 .puzzle-cards{display:flex;flex-wrap:wrap;gap:10px}.puzzle-cards button{flex:1 1 220px;font-size:13px;text-align:left}
-.match-row{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:16px;margin:14px 0;padding:14px;background:#0c1e22;border:1px solid var(--line);font-size:13px;line-height:1.8}
-.match-row select{font:13px/1.7 var(--font-ui);width:100%;min-width:0;padding:11px;background:#1b3236;color:#eee9db;border:1px solid #d5bd8760;border-radius:4px;white-space:normal}
-.match-row select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #puzzle-feedback{min-height:25px;color:var(--gold)!important}
-@media(max-width:760px){.spot.route-arrow{width:44px;height:44px;min-width:0}.arrow-tip{max-width:210px}.puzzle-slots{grid-template-columns:1fr}.match-row{grid-template-columns:1fr;gap:8px}.match-row select{font-size:12px}.puzzle-cards button{flex-basis:100%;font-size:12px}}
+@media(max-width:760px){.spot.route-arrow{width:44px;height:44px;min-width:0}.arrow-tip{max-width:210px}.puzzle-slots{grid-template-columns:1fr}.puzzle-cards button{flex-basis:100%;font-size:12px}}
 
 #intro .journey-summary{font-size:12px;line-height:1.8;max-width:470px;border-left:2px solid var(--gold);padding:8px 14px;background:#102328aa;margin:12px 0 0}.journey-summary+button{margin-top:10px!important}
 @media(max-width:760px){#intro:has(.journey-summary:not([hidden])){padding-top:34px}#intro:has(.journey-summary:not([hidden])) h1{font-size:60px;margin:14px 0}.journey-summary{max-width:100%}}
 @media (max-width:900px){#landscape{background-image:url('assets/chapter02/gate-m.webp')}}
+.route-grid{margin-block:12px}
+.route-checklist{padding-left:1.4rem;line-height:1.55}
+.route-checklist li+li{margin-top:6px}
+#panel details>summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--gold)}
+.match-controls,.match-options{display:flex;gap:8px;flex-wrap:wrap}
+.match-options{flex-direction:column}
+.match-options button{min-height:44px;text-align:left}
+.match-controls button{min-width:44px;min-height:44px;padding:6px 12px}
+.match-controls [aria-pressed='true'],.match-options [aria-pressed='true']{color:#17282b;background:var(--gold);font-weight:600}
 .header-controls{display:flex;align-items:center;gap:12px}
 .header-controls .ico{margin-right:6px}
 

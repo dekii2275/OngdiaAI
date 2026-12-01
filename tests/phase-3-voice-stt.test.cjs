@@ -283,7 +283,7 @@ test('Task 3: radio-ai.js và các chapter debriefs tích hợp VoiceInput.attac
   ];
   for (const relPath of files) {
     const code = fs.readFileSync(path.resolve(__dirname, relPath), 'utf8');
-    assert.ok(code.includes('VoiceInput.attach'), `${relPath} phải gọi VoiceInput.attach`);
+    assert.match(code, /VoiceInput(?:\.|\?\.)attach/, `${relPath} phải gọi VoiceInput.attach`);
     assert.ok(code.includes('voice-mic-btn') || code.includes('btn-mic-debrief'), `${relPath} phải có nút mic`);
     assert.ok(code.includes('voice-input-wrapper'), `${relPath} phải bao bọc ô nhập và mic trong .voice-input-wrapper`);
   }

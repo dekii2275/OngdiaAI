@@ -3,6 +3,8 @@
   const $ = id => document.getElementById(id);
   const Model = window.SceneModel, Story = window.SceneStory, Navigation = window.SceneNavigation;
   const SAVE_KEY = 'ongdia.scene1.v1';
+  const chapterActions = [...$('chapter-actions').querySelectorAll('button')];
+  const stageActions = { explore: ['duyen'], puzzle: ['poster', 'locker', 'door'], hallway: ['follow'] };
   let state = Model.fresh(), saved = null, active = false, modal = null, routeHighlight = -1;
   let toastTimer, target = null, moveDirty = false, lastTime = 0, elapsedCarry = 0;
   let hoveredSpot = null, facing = 1, walkTime = 0, cameraX = 50, playerWalking = false;
@@ -26,7 +28,7 @@
   function stopWalking() { target = null; held.clear(); $('walk-marker').hidden = true; }
   function npcGoals() {
     if (state.location === 'hallway') return { duyen: { x: Math.max(17, state.player.x - 7), y: Math.min(89, state.player.y + 4) }, thao: { x: state.escortX, y: 76 } };
-    const atLocker = state.phase !== 'intro' && state.phase !== 'explore' || state.dialogue?.id === 'duyen' && state.dialogue.index >= 9;
+    const atLocker = state.phase !== 'intro' && state.phase !== 'explore';
     return { duyen: atLocker ? { x: 71, y: 75 } : { x: 66, y: 77 }, thao: { x: 86, y: 72 } };
   }
   function actorObstacles() {
@@ -45,7 +47,11 @@
       const data = localStorage.getItem(SAVE_KEY);
       if (!data) return null;
       const loaded = Model.restore(JSON.parse(data));
-      if (loaded?.dialogue && (!Story[loaded.dialogue.id] || loaded.dialogue.index >= Story[loaded.dialogue.id].length)) return null;
+      if (loaded?.dialogue) {
+        const lines = Story[loaded.dialogue.id];
+        if (!Array.isArray(lines) || !lines.length) return null;
+        loaded.dialogue.index = Math.min(loaded.dialogue.index, lines.length - 1);
+      }
       return loaded?.started ? loaded : null;
     } catch { return null; }
   }
@@ -60,12 +66,24 @@
   function dispatch(action, renderNow = true) { state = Model.step(state, action); save(); if (renderNow) render(); }
   function toast(text) { clearTimeout(toastTimer); $('toast').textContent = text; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3800); }
   function syncControls() {
-    if (window.FxQuality) window.FxQuality.setPaused(!!modal);
+    const available = canMove() ? stageActions[state.phase] : [];
+    $('chapter-actions').hidden = !available.length;
+    const nextPuzzleAction = state.RouteUnderstood ? 'locker' : 'poster';
+    for (const button of chapterActions) {
+      const action = button.dataset.chapterAction;
+      button.hidden = !available.includes(action);
+      if (action === 'poster' || action === 'locker') button.classList.toggle('primary', action === nextPuzzleAction);
+    }
+    if (window.FxQuality) window.FxQuality.setPaused(!!modal || !!state.dialogue);
     if (!window.MobileControls || !window.MobileControls.setContext) return;
     if (!active) window.MobileControls.setContext('title');
     else if (modal) window.MobileControls.setContext('modal');
     else if (state.dialogue) window.MobileControls.setContext('dialogue');
-    else window.MobileControls.setContext(canMove() ? 'explore' : 'browse');
+    else window.MobileControls.setContext(available.length ? 'explore' : 'browse');
+  }
+  function panelControls() {
+    return [...$('panel').querySelectorAll('button, input, select, textarea, a[href], summary')]
+      .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
   }
   function showPanel(type, html, closable = true, wide = false) {
     modal?.cleanup?.();
@@ -77,7 +95,12 @@
     $('panel').setAttribute('aria-label', $('panel').querySelector('h2')?.textContent || 'Tương tác');
     $('panel').querySelector('.close')?.addEventListener('click', closePanel);
     syncControls();
-    requestAnimationFrame(() => { $('panel').querySelector(type === 'route' ? '#route-start' : 'button:not(.close):not(:disabled)')?.focus({ preventScroll: true }); });
+    const opened = modal;
+    requestAnimationFrame(() => {
+      if (modal !== opened) return;
+      const first = type === 'route' ? $('route-start') : panelControls().find(control => !control.classList.contains('close'));
+      (first || panelControls()[0])?.focus({ preventScroll: true });
+    });
   }
   function closePanel() {
     if (modal && !modal.closable) return;
@@ -107,7 +130,7 @@
     if (state.dialogue.index + 1 < Story[id].length) { dispatch({ type: 'NEXT_LINE' }, false); playLine(); return; }
     dispatch({ type: 'END_DIALOGUE' }, false);
     switch (id) {
-      case 'opening': dispatch({ type: 'PHASE', phase: 'explore' }); toast('Nói chuyện với Duyên.'); break;
+      case 'opening': dispatch({ type: 'PHASE', phase: 'explore' }); break;
       case 'duyen': dispatch({ type: 'PHASE', phase: 'choice' }); showInitialChoice(); break;
       case 'locker-before-clue': render(); showLock(); break;
       case 'clue-first': render(); showRoute(); break;
@@ -118,9 +141,8 @@
       case 'last-try': render(); showLock(); break;
       case 'success': setDialogue('teacher-success'); break;
       case 'leave': setDialogue('teacher-leave'); break;
-      case 'intervention': setDialogue('teacher-rules'); break;
-      case 'teacher-success': case 'teacher-leave': setDialogue('teacher-rules'); break;
-      case 'teacher-rules': dispatch({ type: 'PHASE', phase: 'rules' }); showRules(); break;
+      case 'intervention': case 'teacher-success': case 'teacher-leave': case 'teacher-rules':
+        dispatch({ type: 'PHASE', phase: 'rules' }); showRules(); break;
       case 'radio': dispatch({ type: 'HALLWAY' }, false); playLine(); break;
       case 'ai-duyen-comfort': dispatch({ type: 'PHASE', phase: 'puzzle' }); showLock(); break;
       case 'ai-thao-safety': dispatch({ type: 'PHASE', phase: 'rules' }); showRules(); break;
@@ -212,14 +234,15 @@
   }
   function render() {
     document.body.classList.toggle('reduced-motion', state.settings.reducedMotion);
+    $('chapter-play').classList.toggle('is-playing', active);
     $('world').className = 'world ' + state.location + (state.settings.showSpots ? ' show-spots' : '') + (state.LockerOpened ? ' locker-open' : '');
     $('title-screen').hidden = active; $('hud').hidden = !active || state.phase === 'intro' || state.phase === 'complete';
-    $('safe-card').hidden = ['rules', 'radio', 'hallway', 'finale'].includes(state.phase);
-    const objectives = { explore: 'Chuẩn bị sơ tán cùng Duyên.', choice: 'Cùng Duyên đưa ra quyết định.', puzzle: 'Tìm manh mối mở tủ của Duyên.', teacher: 'Chuẩn bị đi cùng cô Thảo.', rules: 'Ghi nhớ ba nguyên tắc sơ tán.', radio: 'Lắng nghe thông tin mới nhất.', hallway: 'Đi theo cô Thảo. Không tách nhóm.', finale: 'Quan sát ngã rẽ và nghe hướng dẫn.' };
+    $('safe-card').hidden = state.phase !== 'puzzle';
+    const objectives = { explore: 'Nói chuyện với Duyên.', choice: 'Cùng Duyên đưa ra quyết định.', puzzle: state.RouteUnderstood ? 'Thử bốn hướng trên khóa tủ.' : 'Xem sơ đồ sơ tán để tìm manh mối.', teacher: 'Chuẩn bị đi cùng cô Thảo.', rules: 'Ghi nhớ ba nguyên tắc sơ tán.', radio: 'Lắng nghe thông tin mới nhất.', hallway: 'Đi theo cô Thảo.', finale: 'Quan sát ngã rẽ và nghe hướng dẫn.' };
     $('objective').textContent = objectives[state.phase] || '';
     $('location-label').textContent = state.location === 'hallway' ? 'TRƯỜNG LÀNG / HÀNH LANG' : 'TRƯỜNG LÀNG / LỚP 4B';
     $('safe-dots').innerHTML = Array.from({ length: 3 }, (_, i) => `<span class="${i < state.SafeTime ? '' : 'empty-dot'}">${i < state.SafeTime ? '●' : '○'}</span>`).join('');
-    $('safe-dots').setAttribute('aria-label', `Còn ${state.SafeTime} đơn vị thời gian an toàn`);
+    $('safe-dots').setAttribute('aria-label', `Còn ${state.SafeTime} lượt thử mã`);
     $('item-count').textContent = state.inventory.length;
     $('journal-dot').hidden = !state.ClueBoardFound;
     $('sound').textContent = state.settings.sound ? '♪' : '♩'; $('sound').setAttribute('aria-label', state.settings.sound ? 'Tắt âm thanh' : 'Bật âm thanh');
@@ -233,7 +256,7 @@
       renderPortrait(line.speaker);
     }
     $('world-caption').replaceChildren();
-    if (state.phase === 'intro' && state.location === 'exterior') {
+    if (active && state.phase === 'intro' && state.location === 'exterior') {
       $('world-caption').append(document.createTextNode('09:00'));
       const small = document.createElement('small'); small.textContent = 'GIỜ RA CHƠI'; $('world-caption').append(small);
     }
@@ -287,10 +310,10 @@
     if (Story[id]) setDialogue(id);
   }
   function showInitialChoice() {
-    showPanel('initial-choice', `<span class="eyebrow">TỦ CỦA DUYÊN</span><h2>Bạn nên làm gì?</h2><p>Duyên quên mật mã. Gấu bông vẫn ở trong tủ. Loa trường vừa yêu cầu chuẩn bị sơ tán.</p>
-      <button id="choice-leave" class="choice">A. “Để gấu lại, mình đi chờ cô.”<small>Ưu tiên rời đi. Nếu tìm được manh mối ngay, chỉ thử một lần.</small></button>
-      <button id="choice-search" class="choice">B. “Mình thử tìm mật mã thật nhanh.”<small>Khi cô Thảo tới, phải đi ngay.</small></button>
-      <button id="choice-comfort-duyen" class="choice" style="border-left:3px solid #c5a76b">💬 C. “Duyên ơi, bình tĩnh lại nào.” (Trấn an bạn)<small>Gửi lời khuyên an ủi, giúp Duyên bình tĩnh, nhớ lại manh mối hoặc chuẩn bị tinh thần di tản.</small></button>`, false);
+    showPanel('initial-choice', `<h2>Em sẽ làm gì cùng Duyên?</h2><p>Gấu bông ở trong tủ. Cả lớp đang chờ cô Thảo dẫn đi sơ tán.</p>
+      <button id="choice-leave" class="choice">Bỏ lại gấu, đi cùng cô</button>
+      <button id="choice-search" class="choice">Xem sơ đồ trong lúc chờ cô</button>
+      <button id="choice-comfort-duyen" class="choice">Trấn an Duyên</button>`, false);
     $('choice-leave').onclick = () => { forceClosePanel(); dispatch({ type: 'INITIAL_CHOICE', leave: true }, false); playLine(); };
     $('choice-search').onclick = () => { forceClosePanel(); dispatch({ type: 'INITIAL_CHOICE', leave: false }, false); playLine(); };
     $('choice-comfort-duyen').onclick = () => showDuyenComfortModal();
@@ -354,15 +377,20 @@
         replyText = 'Duyên sụt sùi lau nước mắt gật đầu: “Cậu nói phải... Tính mạng là quan trọng nhất! Tớ bình tĩnh lại rồi. Chúng mình cùng quan sát nhanh sơ đồ trên tường nhé, nếu không được thì phải đi ngay cùng cô!”';
       }
 
-      replyBox.innerHTML = `<strong>Duyên:</strong> “${replyText}”<div style="margin-top:12px"><button id="comfort-proceed" class="primary">Tiếp tục xử lý khóa tủ →</button></div>`;
+      if (!replyBox.isConnected) return;
+      const speaker = document.createElement('strong');
+      speaker.textContent = 'Duyên: ';
+      const actions = document.createElement('div');
+      actions.className = 'button-row';
+      const proceed = document.createElement('button');
+      proceed.className = 'primary';
+      proceed.textContent = 'Quay lại lựa chọn';
+      proceed.onclick = showInitialChoice;
+      actions.append(proceed);
+      replyBox.replaceChildren(speaker, document.createTextNode(replyText), actions);
       if (window.VoiceTTS?.isEnabled?.()) {
         window.VoiceTTS.speak('Duyên', replyText);
       }
-      $('comfort-proceed').onclick = () => {
-        forceClosePanel();
-        dispatch({ type: 'INITIAL_CHOICE', leave: false }, false);
-        setDialogue('ai-duyen-comfort');
-      };
     };
   }
   function showLastChoice() {
@@ -399,6 +427,7 @@
   }
   function showRoute(hintFocus = false) {
     const activeSegment = routeHighlight;
+    if (!state.routeStarted) dispatch({ type: 'ROUTE_START' }, false);
     showPanel('route', window.SceneEvacuationMap.markup(hintFocus), true, true);
     $('panel').classList.add('route-panel');
     routeHighlight = activeSegment;
@@ -460,24 +489,36 @@
     showPanel('rules', `<span class="eyebrow">LỜI DẶN CỦA CÔ THẢO</span><h2>Trước khi chúng ta đi</h2><ol class="rules-list"><li><div>Đi cùng người lớn<small>Không tự ý đi một mình.</small></div></li><li><div>Không tách nhóm<small>Luôn đi cùng cô và các bạn.</small></div></li><li><div>Không quay lại lấy đồ<small>Khi đã bắt đầu sơ tán, không quay lại.</small></div></li></ol>
     <div style="margin:16px 0 20px;border-top:1px dashed #c5a76b40;padding-top:12px">
       <button id="ask-thao-safety" class="choice" style="border-left:3px solid #4a806c">
-        💬 Hỏi cô Thảo: “Nếu chỉ nán lại 30 giây để lấy đồ rất quý giá thì có nên không?”
-        <small>Nghe cô Thảo phân tích về ranh giới 30 giây sống còn trong lũ quét.</small>
+        Hỏi cô Thảo: “Nếu em quên món đồ rất quý thì sao ạ?”
       </button>
     </div>
     <button id="understood" class="primary">Đã hiểu →</button>`, false);
     $('ask-thao-safety').onclick = () => { forceClosePanel(); setDialogue('ai-thao-safety'); };
     $('understood').onclick = () => { forceClosePanel(); dispatch({ type: 'PHASE', phase: 'radio' }, false); setDialogue('radio'); };
   }
-  async function performDebriefEvaluation(customAnswer = null) {
+  const debriefQuestion = 'Khi cả lớp bắt đầu sơ tán, em nên làm gì nếu quên đồ trong lớp?';
+  function passDebrief() {
+    state.debriefPassed = true;
+    save();
+    $('ch1-recap-options').hidden = true;
+    $('ch1-debrief-badge').hidden = false;
+    $('next-chapter').removeAttribute('aria-disabled');
+    $('next-chapter').hidden = false;
+  }
+  async function performDebriefEvaluation() {
     const inputElem = $('ch1-debrief-input');
-    const answer = (customAnswer !== null ? customAnswer : (inputElem?.value || '')).trim() ||
-      'Tính mạng con người là trên hết, tuyệt đối không được quay lại lấy đồ đạc hay tiếc của khi có báo động sơ tán khẩn cấp.';
+    const answer = inputElem.value.trim();
     const statusElem = $('ch1-debrief-status');
     const feedbackElem = $('ch1-debrief-feedback');
-    const badgeElem = $('ch1-debrief-badge');
-    const nextChapterLink = $('next-chapter');
+    const submit = $('ch1-debrief-submit');
 
-    if (statusElem) statusElem.textContent = 'Cô Thảo đang chấm bài...';
+    if (answer.length < 5) {
+      statusElem.textContent = 'Hãy nói hoặc viết một câu ngắn về việc em sẽ làm.';
+      return;
+    }
+
+    submit.disabled = true;
+    statusElem.textContent = 'Cô Thảo đang chấm bài...';
     let result = null;
 
     try {
@@ -489,7 +530,7 @@
         signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           chapter: 1,
-          question: 'Khi có báo động sơ tán khẩn cấp, thái độ đúng đắn nhất đối với đồ đạc cá nhân để quên là gì và vì sao?',
+          question: debriefQuestion,
           playerAnswer: answer
         })
       });
@@ -500,7 +541,7 @@
       console.warn('Network API fail, switching to OfflineFallback:', err);
       const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
       if (fallback && typeof fallback.evaluateDebrief === 'function') {
-        result = fallback.evaluateDebrief(1, 'Khi có báo động sơ tán khẩn cấp, thái độ đúng đắn nhất đối với đồ đạc cá nhân để quên là gì và vì sao?', answer);
+        result = fallback.evaluateDebrief(1, debriefQuestion, answer);
       }
     }
 
@@ -508,32 +549,21 @@
       const lower = answer.toLowerCase();
       const dangerous = /(?:quay lại|ở lại|tìm|lấy)\s+(?:lớp|balo|ba lô|cặp|túi|đồ|tiền|điện thoại|tài sản)/i.test(lower);
       const negated = /(?:không|chớ|đừng|tuyệt đối không|tránh|hạn chế)\s+.*(?:quay lại|lấy đồ|tiếc của)/i.test(lower);
-      if (answer.length < 5) {
-        result = { passed: false, feedback: 'Câu trả lời quá ngắn hoặc chưa nêu rõ hành động an toàn. Trong tình huống khẩn cấp, con cần thể hiện rõ nguyên tắc ưu tiên tính mạng.' };
-      } else if (dangerous && !negated) {
+      if (dangerous && !negated) {
         result = { passed: false, feedback: 'Chưa đạt! Trong tình huống khẩn cấp, tính mạng con người là quý giá nhất. Tuyệt đối không được quay lại tìm đồ đạc hay tiếc của.' };
       } else {
         result = { passed: true, feedback: 'Rất tốt! Cô khen ngợi con đã nắm vững nguyên tắc: Tính mạng là số 1, tuyệt đối không tiếc của quay lại lấy tài sản.' };
       }
     }
 
-    if (statusElem) statusElem.textContent = '';
-    if (feedbackElem) {
-      feedbackElem.style.display = 'block';
-      feedbackElem.innerHTML = `<p><strong>Lời nhận xét của Cô Thảo:</strong> “${result.feedback}”</p>`;
-    }
+    if (!submit.isConnected) return;
+    submit.disabled = false;
+    statusElem.textContent = '';
+    feedbackElem.hidden = false;
+    feedbackElem.textContent = result.feedback;
 
     if (result.passed) {
-      state.debriefPassed = true;
-      save();
-      if (badgeElem) {
-        badgeElem.style.display = 'inline-block';
-        badgeElem.innerHTML = '★ PASS CHƯƠNG 01 — ĐẠT CHUẨN AN TOÀN SƠ TÁN';
-      }
-      if (nextChapterLink) {
-        nextChapterLink.style.display = 'inline-block';
-        nextChapterLink.style.opacity = '1';
-      }
+      passDebrief();
       if (window.VoiceTTS?.isEnabled?.()) {
         window.VoiceTTS.speak('Thảo', result.feedback);
       }
@@ -547,40 +577,54 @@
     const awards = Model.achievements(state);
     const calm = state.LockerAttempt === 0 || (state.LockerOpened && state.LockerAttempt === 1);
     const safety = state.SafetyIntervention ? 'Đã nghe cô Thảo và sơ tán cùng nhóm.' : state.EvacuatedWithoutBear ? 'Đã ưu tiên rời đi thay vì chờ lấy đồ.' : 'Đã lấy gấu trước khi cần rời đi và đi cùng cô.';
-    showPanel('results', `<span class="eyebrow">CHƯƠNG 01 HOÀN THÀNH</span><h2>Cơn Mưa Lớn</h2><p>Quan sát — Bình tĩnh — Không chần chừ — Đi theo hướng dẫn.</p><div class="result-grid"><div class="result-card"><span>QUAN SÁT</span><p>${state.ClueBoardFound ? '✓ Phát hiện manh mối quan trọng.' : 'Lần sau, thử quan sát kỹ các vật trên tường.'}</p></div><div class="result-card"><span>SUY LUẬN</span><p>${state.LockerOpened ? '✓ Giải được mật mã đường đi.' : state.RouteUnderstood ? '✓ Hiểu quy luật của tuyến sơ tán.' : 'Gấu ở lại trong tủ. Bạn vẫn hoàn thành scene.'}</p></div><div class="result-card"><span>BÌNH TĨNH</span><p>${calm ? '✓ Không thử mật mã ngẫu nhiên nhiều lần.' : 'Dành thời gian quan sát trước khi thử lại.'}</p></div><div class="result-card"><span>AN TOÀN</span><p>✓ ${safety}</p></div></div><h3>Thành tích</h3>${awards.map(name => '<span class="achievement">✧ ' + name + '</span>').join('') || '<p>Đã hoàn thành sơ tán cùng cô Thảo.</p>'}    <div id="ch1-debrief-modal" class="debrief-container" style="margin-top:18px;padding:16px;background:rgba(20,41,37,0.85);border:1px solid #c5a76b;border-radius:4px;color:#f2ead5">
-      <span class="eyebrow" style="color:#c5a76b">KHẢO HẠCH AN TOÀN · CÔ GIÁO THẢO</span>
-      <h3 style="margin:6px 0 10px;font-size:16px;color:#ffd591">Sát hạch qua chương trước khi ra cổng trường:</h3>
-      <p style="font-size:13px;line-height:1.5;margin-bottom:10px;color:#e8e0cc">
-        <strong>Câu hỏi:</strong> “Khi có báo động sơ tán khẩn cấp, thái độ đúng đắn nhất đối với đồ đạc cá nhân để quên là gì và vì sao?”
-      </p>
-      <div class="voice-input-wrapper">
-        <textarea id="ch1-debrief-input" rows="2" style="width:100%;box-sizing:border-box;background:#0d1c1a;border:1px solid #7c8e82;color:#fff;padding:8px 10px;font-family:inherit;font-size:13px;border-radius:3px" placeholder="Nhập câu trả lời của bạn...">Tuyệt đối không quay lại lấy đồ đạc vì tính mạng con người là quan trọng nhất.</textarea>
-        <button id="ch1-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+    showPanel('results', `<h2>Cả lớp đã rời hành lang</h2><p>${safety}</p>
+    <section id="ch1-debrief-modal" aria-label="Nhắc lại bài học">
+      <p><strong>${debriefQuestion}</strong></p>
+      <div id="ch1-recap-options"${state.debriefPassed ? ' hidden' : ''}>
+        <button type="button" class="choice" data-recap-choice="return">Quay lại lấy nhanh rồi đuổi theo cả lớp</button>
+        <button type="button" class="choice" data-recap-choice="stay">Chờ trong lớp để tìm đồ</button>
+        <button type="button" class="choice" data-recap-choice="group">Để đồ lại và đi cùng cô</button>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap">
-        <button id="ch1-debrief-submit" class="primary" style="padding:6px 14px;min-height:36px;font-size:13px">Gửi câu trả lời cho Cô Thảo chấm</button>
-        <span id="ch1-debrief-status" style="font-size:12px;color:#d5bd87"></span>
-        <span id="ch1-debrief-badge" class="badge pass-badge" style="display:${state.debriefPassed ? 'inline-block' : 'none'};background:#2d724f;color:#fff;padding:5px 10px;border-radius:3px;font-weight:bold;font-size:12px">★ PASS CHƯƠNG 01 — ĐẠT CHUẨN AN TOÀN SƠ TÁN</span>
-      </div>
-      <div id="ch1-debrief-feedback" style="display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#f2ead5;background:#142925a0;padding:8px 12px;border-radius:3px"></div>
-    </div>
-    <div class="journal-entry" style="margin-top:20px"><span class="eyebrow">HÀNH TRÌNH TIẾP TỤC · 09:12</span><h3>Ba con đường</h3><p>Khảo sát ba tuyến và tìm đường lên điểm tập kết cùng cô Thảo, Duyên và bác Mạnh.</p><a id="next-chapter" class="primary" href="chapter02.html?from=chapter01" style="${state.debriefPassed ? '' : 'opacity:0.9'}">Ra cổng trường · Chương 02 →</a></div><div class="button-row"><button id="replay" class="primary">Chơi lại scene 1</button><button id="back-title" class="secondary">Về màn hình đầu</button></div>`, false, true);
-    $('next-chapter').onclick = async (event) => {
-      if (!state.debriefPassed) {
-        event.preventDefault();
-        const res = await performDebriefEvaluation();
-        if (res && res.passed) {
-          save();
-          stopWalking();
-          window.location.href = $('next-chapter').href;
-        }
+      <p id="ch1-debrief-feedback" role="status" hidden></p>
+      <p id="ch1-debrief-badge"${state.debriefPassed ? '' : ' hidden'}>✓ PASS CHƯƠNG 01</p>
+      <a id="next-chapter" class="primary" href="chapter02.html?from=chapter01"${state.debriefPassed ? '' : ' hidden aria-disabled="true"'}>Chương 02 · Ba con đường →</a>
+      <details class="journal-entry ch1-result-details">
+        <summary>Viết hoặc nói câu trả lời</summary>
+        <div class="voice-input-wrapper">
+          <textarea id="ch1-debrief-input" rows="2" aria-label="Câu trả lời cho cô Thảo" placeholder="Em sẽ làm gì?"></textarea>
+          <button id="ch1-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
+        </div>
+        <button id="ch1-debrief-submit" class="secondary" type="button">Gửi cho cô Thảo</button>
+        <p id="ch1-debrief-status" role="status"></p>
+      </details>
+    </section>
+    <details class="journal-entry ch1-result-details"><summary>Xem lại hành trình</summary>
+      ${state.ClueBoardFound ? '<p>Em đã tìm thấy sơ đồ sơ tán.</p>' : ''}
+      ${state.RouteUnderstood ? '<p>Em đã đọc đủ bốn đoạn của tuyến đường.</p>' : ''}
+      ${!calm ? '<p>Dành thời gian quan sát trước khi thử lại.</p>' : ''}
+      ${awards.map(name => '<span class="achievement">' + name + '</span>').join('') || '<p>Em đã đi cùng cả nhóm và cô Thảo.</p>'}
+    </details>
+    <div class="button-row"><button id="replay" class="secondary">Chơi lại Chương 1</button><button id="back-title" class="secondary">Về màn hình đầu</button></div>`, false, true);
+    $('ch1-recap-options').onclick = event => {
+      const answer = event.target.closest('[data-recap-choice]')?.dataset.recapChoice;
+      if (!answer) return;
+      const feedback = $('ch1-debrief-feedback');
+      feedback.hidden = false;
+      if (answer !== 'group') {
+        feedback.textContent = answer === 'return' ? 'Em có thể bị tách khỏi cả lớp. Thử chọn cách giúp em ở cùng cô.' : 'Ở lại lớp làm cô khó biết em đang ở đâu. Thử chọn cách để cô luôn thấy em.';
         return;
       }
+      feedback.textContent = 'Đúng rồi. Em để đồ lại và đi cùng nhóm. Khi đã an toàn, em có thể báo cô.';
+      passDebrief();
+      $('next-chapter').focus();
+    };
+    $('next-chapter').onclick = event => {
+      if (!state.debriefPassed) { event.preventDefault(); return; }
       save();
       stopWalking();
     };
     $('ch1-debrief-submit').onclick = () => performDebriefEvaluation();
-    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
+    const VoiceInput = window.VoiceInput;
     if (VoiceInput && $('ch1-debrief-input') && $('ch1-mic-btn')) {
       VoiceInput.attach({
         input: $('ch1-debrief-input'),
@@ -670,6 +714,7 @@
     return moved;
   }
   let rainWidth = 1000, rainHeight = 700;
+  let rainWasVisible = false;
   const rainCtx = $('rain').getContext('2d');
   const drops = Array.from({ length: 130 }, () => ({ x: Math.random(), y: Math.random(), speed: .6 + Math.random(), length: .014 + Math.random() * .025 }));
   function resizeRain() {
@@ -682,9 +727,11 @@
       elapsedCarry += delta;
       if (elapsedCarry > 1) { state.elapsed += elapsedCarry; elapsedCarry = 0; sound.ambience(state.SafeTime, state.elapsed, state.phase); }
     }
-    rainCtx.clearRect(0, 0, rainWidth, rainHeight);
     const rainDensity = window.FxQuality ? window.FxQuality.rainDensity() : 1;
-    if (!state.settings.reducedMotion && rainDensity > 0) {
+    const showRain = !state.settings.reducedMotion && rainDensity > 0;
+    if (showRain || rainWasVisible) rainCtx.clearRect(0, 0, rainWidth, rainHeight);
+    rainWasVisible = showRain;
+    if (showRain) {
       rainCtx.strokeStyle = '#c9dfe15e'; rainCtx.lineWidth = 1;
       const rainCount = Math.round(drops.length * rainDensity);
       for (let i = 0; i < rainCount; i++) {
@@ -749,7 +796,7 @@
     if (modal) {
       if (key === 'Escape') { event.preventDefault(); closePanel(); }
       if (key === 'Tab') {
-        const buttons = [...$('panel').querySelectorAll('button:not(:disabled)')]; const first = buttons[0], last = buttons[buttons.length - 1];
+        const controls = panelControls(); const first = controls[0], last = controls[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }
@@ -776,6 +823,7 @@
     } else startNew();
   };
   $('continue').onclick = continueGame; $('next').onclick = nextLine;
+  for (const button of chapterActions) button.onclick = () => interact(button.dataset.chapterAction);
   $('settings').onclick = showSettings; $('sound').onclick = toggleSound;
   const voiceBtn = $('voice-toggle');
   if (voiceBtn) {
@@ -816,7 +864,7 @@
   saved = readSave(); if(saved)state.settings={...saved.settings}; $('continue').hidden = !saved;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) state.settings.reducedMotion = true;
   if (window.MobileControls) {
-    window.MobileControls.mount(document.body);
+    window.MobileControls.mount($('chapter-movement'));
     window.MobileControls.setMode('no_radio');
   }
   if (window.InputAdapter) {

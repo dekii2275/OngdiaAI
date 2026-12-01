@@ -459,62 +459,6 @@ kbd {
   font-style: italic;
 }
 
-/* Mini-Sequence Cổng Đỉnh Đồi (Summit Gate March) */
-.gate-march-lane {
-  position: relative;
-  height: 90px;
-  background: linear-gradient(90deg, #102428 0%, #1c3639 50%, #2b4f4c 100%);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-  margin: 14px 0;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-.gate-arch-target {
-  position: absolute;
-  right: 15px;
-  top: 0;
-  bottom: 0;
-  width: 90px;
-  border-left: 3px dashed #d5bd87;
-  background: rgba(213, 189, 135, 0.12);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  color: #ffd591;
-}
-.gate-party-marker {
-  position: absolute;
-  top: 18px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: left 0.1s linear;
-  user-select: none;
-}
-.gate-party-avatar {
-  background: #0d1e22;
-  border: 1px solid var(--gold);
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
-}
-.gate-party-info {
-  display: flex;
-  flex-direction: column;
-  background: rgba(13, 30, 34, 0.85);
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-
 /* Tactical Incident Dispatch UI */
 .dispatch-sheet {
   background: #0a171a;
@@ -550,72 +494,6 @@ kbd {
   color: #d8e5df;
   white-space: pre-line;
 }
-.dispatch-stamp {
-  display: inline-block;
-  margin-top: 14px;
-  border: 2px solid #e76f51;
-  color: #e76f51;
-  padding: 4px 12px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  transform: rotate(-2deg);
-  border-radius: 4px;
-}
-
-/* Medical Triage Solver UI */
-.triage-tabs {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 6px;
-}
-.triage-tab-btn {
-  background: #0d1e22;
-  border: 1px solid var(--line);
-  padding: 6px 14px;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  color: #c5cbbd;
-}
-.triage-tab-btn.active {
-  background: #1b353a;
-  border-color: var(--gold);
-  color: #ffd591;
-  font-weight: 600;
-}
-.triage-tab-btn.solved {
-  border-color: #52c41a;
-  color: #73d13d;
-}
-.triage-card {
-  background: #0b1c20;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 16px;
-  margin-bottom: 14px;
-}
-.critique-box {
-  padding: 12px 14px;
-  border-radius: 6px;
-  margin: 10px 0;
-  font-size: 13px;
-  line-height: 1.7;
-}
-.critique-box.approved {
-  background: rgba(82, 196, 26, 0.12);
-  border: 1px solid #52c41a;
-  color: #95de64;
-}
-.critique-box.rejected {
-  background: rgba(231, 111, 81, 0.15);
-  border: 1px solid #e76f51;
-  color: #ffa39e;
-}
-
 @media (max-width: 760px) {
   header { height: 76px; padding: 0 16px; }
   .chapter { display: none; }
@@ -626,7 +504,36 @@ kbd {
   .girl { left: 42px; }
   #panel { padding: 20px; }
   .match-row { grid-template-columns: 1fr; gap: 8px; }
-  .cert-badge-row { flex-direction: column; gap: 8px; }
+  .cert-card { padding: 18px 14px; }
+  .cert-badge-row { gap: 6px; flex-wrap: wrap; }
+}
+
+#panel .panel-top h2 { margin: 0; }
+#panel .short-choices { display: grid; gap: 8px; margin: 12px 0; }
+#panel .short-choices > button, #panel .panel-top button { min-height: 44px; }
+#panel .panel-top button { min-width: 44px; }
+#panel .short-choices > button { text-align: left; }
+#panel details > summary { cursor: pointer; padding: 8px 0; }
+#graduation-note textarea { width: 100%; padding: 8px; color: inherit; background: #0a171a; border: 1px solid var(--line); font: inherit; }
+@media (max-height: 500px), (max-width: 600px) {
+  #panel .panel-top h2 { font-size: 24px; }
+}
+
+@media print {
+  body:has(#modal:not([hidden]) .cert-card) > :not(#modal), #certificate-actions { display: none !important; }
+  body #modal:has(.cert-card):not([hidden]), body #modal #panel:has(.cert-card) {
+    position: static;
+    display: block;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #fff;
+    padding: 0 !important;
+    border: 0;
+    box-shadow: none;
+  }
+  #panel .cert-card, #panel .cert-card * { background: transparent !important; color: #151515 !important; box-shadow: none; }
+  #panel .cert-card { border-color: #777; break-inside: avoid; }
 }
 /* Pre-JS default for the first scene on phones; JS (AssetPath.bg) takes over on render. */
 @media (max-width: 900px) {

@@ -26,19 +26,14 @@
 
   const sceneIntros = {
     summit_gate: [
-      ['Bạn', 'Lá cờ Tổ quốc trên đỉnh đồi kìa! Mưa đã ngớt dần rồi!'],
-      ['Bác Mạnh', 'Chúng ta đã tới cổng điểm sơ tán an toàn số 1. Làm thủ tục báo danh với dân phòng trực cổng thôi!'],
-      ['Cô Thảo', 'Cả nhóm vẫn nguyên vẹn bên nhau. Cô tự hào về các em lắm!']
+      ['Cô Thảo', 'Cả nhóm tới cổng rồi. Em giúp cô điểm danh nhé.']
     ],
     command_post: [
-      ['Trưởng làng Minh Anh', 'Hoan hô cô trò và chú Mạnh! Đoàn 5 người đều an toàn trọn vẹn!'],
-      ['Bác Mạnh', 'Báo cáo Trưởng làng: Chúng tôi đã kiểm soát được tình hình và đưa cả cháu Minh lên đây.'],
-      ['Trưởng làng Minh Anh', 'Các cháu đã làm rất tốt. Hãy bàn giao lại các điểm nguy hiểm trên đường để cắm biển cảnh báo!']
+      ['Minh Anh', 'Cả nhóm đã đến đủ. Em kể bác nghe chỗ nào trên đường cần báo cho các nhóm đi sau.']
     ],
     safe_hall: [
-      ['Duyên', 'Bếp lửa ấm quá! Tất cả các bạn trong trường đều đã lên đây rồi!'],
-      ['Bạn Minh', 'Mẹ mình cũng ở đây! Mẹ ôm mình khóc và nói còn mình là còn tất cả... Cảm ơn các bạn!'],
-      ['Cô Thảo', 'Giờ là lúc cùng làm bài kiểm tra tổng kết 5 chương để nhận Chứng Nhận Chiến Sĩ An Toàn!']
+      ['Minh', 'Mẹ mình cũng ở đây. Cảm ơn cậu đã đợi mình!'],
+      ['Cô Thảo', 'Trước khi kết thúc, em hãy chọn một điều mình sẽ nhớ.']
     ]
   };
 
@@ -52,24 +47,19 @@
   }
 
   function objective() {
-    if (s.complete) return 'Toàn bộ 5 Chương hoàn thành xuất sắc! Đã nhận Chứng Chỉ An Toàn.';
+    if (s.complete && s.scene === 'safe_hall') return 'Xem lại chứng nhận hoàn thành hành trình.';
     if (s.scene === 'summit_gate') {
       return (s.solved.includes('summit_gate') || s.solved.includes('gate_march'))
-        ? 'Tiến vào Trạm chỉ huy gặp Trưởng làng Minh Anh.'
-        : 'Dẫn đoàn 5 người bước qua cổng an toàn đỉnh đồi.';
+        ? 'Vào trạm cùng cả nhóm.'
+        : 'Điểm danh cả nhóm trước khi vào trạm.';
     }
     if (s.scene === 'command_post') {
       return (s.solved.includes('command_post') || s.solved.includes('incident_dispatch'))
-        ? 'Tiến vào Hội trường an toàn để chăm sóc sức khỏe.'
-        : 'Biên tập bức điện cứu hộ khẩn cấp gửi Ban chỉ huy Huyện.';
+        ? 'Vào hội trường nghỉ cùng cả nhóm.'
+        : 'Báo bác Minh Anh điều em thấy trên đường.';
     }
     if (s.scene === 'safe_hall') {
-      if (!s.solved.includes('medical_triage')) {
-        return 'Xử lý sơ cứu 3 ca khủng hoảng y tế sau bão theo chuẩn Chữ thập đỏ.';
-      }
-      return s.solved.includes('safe_hall')
-        ? 'Làm bài Khảo hạch AI tốt nghiệp để nhận Chứng Chỉ An Toàn!'
-        : 'Vượt qua bài trắc nghiệm tổng hợp 5 chương thực địa.';
+      return 'Chọn một điều em sẽ nhớ để kết thúc hành trình.';
     }
     return 'Di chuyển an toàn theo hướng dẫn.';
   }
@@ -90,7 +80,8 @@
       if (s.scene === 'safe_hall') landscape.classList.add('hearth-fire');
     }
     $('objective').textContent = objective();
-    $('progress').textContent = `${s.solved.length}/3 bài học · ${s.clues.length}/7 dấu hiệu`;
+    const steps = [s.solved.includes('summit_gate') || s.solved.includes('gate_march'), s.solved.includes('command_post') || s.solved.includes('incident_dispatch'), s.complete];
+    $('progress').textContent = `${steps.filter(Boolean).length}/3 việc chính`;
 
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
@@ -105,15 +96,25 @@
       minhAnhWorld.hidden = !s.started || s.scene !== 'command_post';
     }
 
+    const nextSpot = {
+      summit_gate: D.canTravel(s, 'command_post') ? 'to-command_post' : 'puzzle-summit_gate',
+      command_post: D.canTravel(s, 'safe_hall') ? 'to-safe_hall' : 'puzzle-command_post',
+      safe_hall: 'cert-award'
+    }[s.scene];
     $('spots').replaceChildren();
     for (const p of scene.spots) {
       const btn = document.createElement('button');
-      const isSpecial = p.type === 'exit' || p.type === 'cert_award' || p.type === 'gate_march' || p.type === 'incident_dispatch' || p.type === 'medical_triage';
-      const isSolved = s.clues.includes(p.id) || s.solved.includes(p.puzzle) || s.solved.includes(p.type);
+      const isSpecial = p.type === 'exit' || p.type === 'cert_award' || p.type === 'gate_march' || p.type === 'medical_triage';
+      const isSolved = s.clues.includes(p.id) || s.solved.includes(p.puzzle) || s.solved.includes(p.type) ||
+        (p.type === 'gate_march' && D.canTravel(s, 'command_post'));
+      btn.dataset.spot = p.id;
+      btn.dataset.actionKind = p.type;
+      if (p.id === nextSpot) btn.dataset.primary = 'true';
+      if (p.type === 'exit' && !D.canTravel(s, p.to)) btn.dataset.locked = 'true';
       btn.className = 'spot ' + (isSpecial ? 'exit ' : '') + (isSolved ? 'seen' : '');
       btn.style.left = p.x + '%';
       btn.style.top = p.y + '%';
-      btn.textContent = p.label;
+      btn.textContent = p.type === 'cert_award' && s.complete ? 'Xem chứng nhận' : p.label;
       if (p.sub) {
         const sub = document.createElement('small');
         sub.textContent = p.sub;
@@ -151,12 +152,7 @@
     }
 
     if (p.type === 'gate_march') {
-      startSummitGateMarch();
-      return;
-    }
-
-    if (p.type === 'incident_dispatch') {
-      openIncidentDispatchModal();
+      openAttendance();
       return;
     }
 
@@ -182,17 +178,14 @@
         }
         save();
       } else {
-        speak([['Trưởng làng Minh Anh', 'Cần hoàn tất báo danh và kiểm tra an toàn từng bước một!']]);
+        speak([['Minh Anh', s.scene === 'summit_gate' ? 'Cả nhóm điểm danh trước khi vào trạm nhé.' : 'Em báo cho bác những gì vừa thấy trên đường nhé.']]);
       }
       return;
     }
 
     if (p.type === 'cert_award') {
-      if (s.solved.includes('safe_hall') || s.solved.includes('medical_triage')) {
-        openGraduationDebriefModal();
-      } else {
-        speak([['Cô Thảo', 'Hãy hoàn thành bài kiểm tra và cấp cứu 3 ca y tế trước khi làm bài khảo hạch tốt nghiệp nhé các em!']]);
-      }
+      if (s.complete) showCertificateModal();
+      else openGraduationDebriefModal();
       return;
     }
   }
@@ -238,11 +231,15 @@
       </div>
       <h2>${puzzle.title}</h2>
       <p>${puzzle.intro}</p>
-      <p style="color:#d5bd87;font-size:12px;margin:8px 0"><em>💡 Gợi ý: ${puzzle.hint}</em></p>
+      <details><summary>Gợi ý</summary><p>${puzzle.hint}</p></details>
       <div id="puzzle-body"></div>
-      <div id="puzzle-feedback"></div>
+      <p id="puzzle-feedback" role="status"></p>
       <div class="buttons">
         <button id="submit-puzzle" class="primary">Xác nhận câu trả lời ↵</button>
+      </div>
+      <div id="puzzle-next" class="short-choices" hidden>
+        <button class="primary" id="puzzle-done">${puzzleId === 'command_post' ? 'Vào hội trường →' : 'Về hội trường →'}</button>
+        ${puzzleId === 'command_post' ? '<button id="puzzle-dispatch">Xem dự thảo điện báo</button>' : ''}
       </div>
     `;
 
@@ -299,28 +296,34 @@
     }
 
     $('submit-puzzle').onclick = () => {
-      const isCorrect = P.correct(puzzleId, userState);
       const fb = $('puzzle-feedback');
+      if (puzzle.kind === 'sequence' && userState.length < puzzle.answer.length) {
+        fb.textContent = `Em còn ${puzzle.answer.length - userState.length} thẻ chưa chọn.`;
+        return;
+      }
+      if (puzzle.kind === 'matching' && Object.values(userState).filter(Boolean).length < puzzle.rows.length) {
+        fb.textContent = 'Em còn tình huống chưa ghép.';
+        return;
+      }
+      const isCorrect = P.correct(puzzleId, userState);
       if (isCorrect) {
-        fb.textContent = '✓ Xuất sắc! Toàn bộ các quyết định ứng phó thiên tai đều chuẩn xác.';
+        fb.textContent = puzzleId === 'command_post' ? 'Bác Minh Anh đã biết chỗ cần cảnh báo.' : 'Em đã ghép đúng các tình huống.';
         fb.style.color = '#73d13d';
         if (!s.solved.includes(puzzleId)) {
           s.solved.push(puzzleId);
           save();
         }
-        setTimeout(() => {
+        render();
+        $('submit-puzzle').hidden = true;
+        $('puzzle-next').hidden = false;
+        $('puzzle-done').focus({ preventScroll: true });
+        $('puzzle-done').onclick = () => {
           $('modal').hidden = true;
-          render();
-          if (puzzleId === 'summit_gate') {
-            startSummitGateMarch();
-          } else if (puzzleId === 'command_post') {
-            openIncidentDispatchModal();
-          } else if (puzzleId === 'safe_hall') {
-            openMedicalTriageModal();
-          } else {
-            speak([['Trưởng làng Minh Anh', 'Rất tốt! Cả đoàn đã chứng minh được kiến thức sinh tồn vững vàng!']]);
+          if (puzzleId === 'command_post') {
+            onSpotClick(D.scenes.command_post.spots.find(spot => spot.to === 'safe_hall'));
           }
-        }, 1100);
+        };
+        if (puzzleId === 'command_post') $('puzzle-dispatch').onclick = openIncidentDispatchModal;
       } else {
         fb.textContent = '✗ Quyết định chưa chuẩn xác. Hãy đọc kỹ gợi ý và thử lại!';
         fb.style.color = '#ff7875';
@@ -344,671 +347,273 @@
     });
   }
 
-  // Mini-sequence WASD dẫn đoàn 5 người bước qua cổng an toàn
-  function startSummitGateMarch(done) {
-    let gateProgress = 0; // 0 to 100
-    let lastTime = performance.now();
-    let animFrame = null;
-    let activeStep = false;
-    const held = new Set();
-
+  function openAttendance() {
     const panel = $('panel');
     panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold);letter-spacing:1px">MINI-SEQUENCE WASD · CỔNG ĐỈNH ĐỒI AN TOÀN</small>
-        <button id="close-gate-march" style="padding:4px 10px">×</button>
+      <div class="panel-top"><h2>Điểm danh ở cổng</h2><button id="close-attendance" aria-label="Đóng">×</button></div>
+      <p>Bạn, Duyên, Minh, cô Thảo và bác Mạnh đứng trước cổng. Em báo có bao nhiêu người?</p>
+      <div class="short-choices" id="attendance-choices">
+        <button id="attendance-four">4 người</button>
+        <button id="attendance-five">5 người</button>
       </div>
-      <h2>Dẫn Đoàn 5 Người Bước Qua Cổng An Toàn</h2>
-      <p style="font-size:13px;line-height:1.7;color:#c8d4cf">
-        Lá cờ đỏ sao vàng trên đỉnh đồi đang phần phật bay trong nắng mai. Dùng phím <kbd>W</kbd> / <kbd>Space</kbd> (hoặc nút <strong>Bước nhịp đều 🚶‍♂️</strong>) để dẫn đầu đoàn 5 người cùng tiến bước; dùng phím <kbd>A</kbd> / <kbd>D</kbd> để giữ cự ly đội hình, bọc lót cho Minh và đảm bảo cả đoàn qua cổng an toàn!
-      </p>
-
-      <div style="background:#091619;border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0">
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
-          <span style="color:var(--gold);font-weight:600">ĐỘI HÌNH ĐOÀN 5 NGƯỜI: Bạn (Dẫn đầu) · Cô Thảo · Duyên · Minh · Bác Mạnh (Chốt hậu)</span>
-          <span id="gate-march-status" style="color:#52c41a;font-weight:600">🚶‍♂️ TIẾN BƯỚC NHỊP NHÀNG</span>
-        </div>
-
-        <div class="gate-march-lane" id="gate-track">
-          <div class="gate-arch-target" title="Cổng điểm tập kết số 1">
-            <span style="font-size:22px">🇻🇳</span>
-            <span>CỔNG AN TOÀN</span>
-          </div>
-          <div id="gate-party-marker" class="gate-party-marker" style="left:5%">
-            <div class="gate-party-avatar" title="Bạn (Dẫn đầu)">🚶‍♂️</div>
-            <div class="gate-party-avatar" title="Cô Thảo">👩‍🏫</div>
-            <div class="gate-party-avatar" title="Duyên">👧</div>
-            <div class="gate-party-avatar" title="Minh">👦</div>
-            <div class="gate-party-avatar" title="Bác Mạnh">👨‍🚒</div>
-            <div class="gate-party-info">
-              <strong style="color:var(--gold)">ĐOÀN 5 NGƯỜI</strong>
-              <small style="color:#a0c2a7">HỘI TỤ ĐẦY ĐỦ</small>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8aa098;margin-top:6px">
-          <span>Sườn dốc cuối cùng (+175m)</span>
-          <span style="color:#ffd591">Nắng mai rạng rỡ ☀️</span>
-          <span style="color:#52c41a">Điểm sơ tán số 1 (+180m)</span>
-        </div>
-      </div>
-
-      <p id="gate-progress-text" style="color:var(--gold);font-size:13px;font-weight:500;margin:8px 0">
-        Tiến độ qua cổng an toàn: 0% · Đang chỉnh đốn hàng ngũ
-      </p>
-
-      <div class="buttons" style="display:flex;gap:8px">
-        <button id="gate-left" style="flex:1">◀ Bọc lót trái (A)</button>
-        <button id="gate-step" class="primary" style="flex:2">Bước nhịp đều dẫn đoàn (W / Space) 🚶‍♂️</button>
-        <button id="gate-right" style="flex:1">Bọc lót phải (D) ▶</button>
-      </div>
+      <p id="attendance-feedback" role="status"></p>
+      <button id="attendance-proceed" class="primary" hidden>Vào trạm cùng cả nhóm →</button>
     `;
-
     $('modal').hidden = false;
-
-    const cleanup = () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      if (animFrame) cancelAnimationFrame(animFrame);
+    $('close-attendance').onclick = () => { $('modal').hidden = true; };
+    $('attendance-four').onclick = () => {
+      $('attendance-feedback').textContent = 'Em đếm lại nhé. Có cả em trong nhóm.';
     };
-
-    $('close-gate-march').onclick = () => {
-      $('modal').hidden = true;
-      cleanup();
-    };
-
-    const gStep = $('gate-step');
-    gStep.onpointerdown = (e) => { e.preventDefault(); activeStep = true; gStep.setPointerCapture(e.pointerId); };
-    gStep.onpointerup = gStep.onpointercancel = gStep.onlostpointercapture = () => { activeStep = false; };
-
-    const gLeft = $('gate-left');
-    gLeft.onpointerdown = (e) => { e.preventDefault(); held.add('a'); gLeft.setPointerCapture(e.pointerId); };
-    gLeft.onpointerup = gLeft.onpointercancel = gLeft.onlostpointercapture = () => { held.delete('a'); };
-
-    const gRight = $('gate-right');
-    gRight.onpointerdown = (e) => { e.preventDefault(); held.add('d'); gRight.setPointerCapture(e.pointerId); };
-    gRight.onpointerup = gRight.onpointercancel = gRight.onlostpointercapture = () => { held.delete('d'); };
-
-    const onKeyDown = (e) => {
-      held.add(e.key.toLowerCase());
-      if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-      }
-    };
-    const onKeyUp = (e) => {
-      held.delete(e.key.toLowerCase());
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    if (window.InputAdapter) {
-      window.InputAdapter.onActionChange((action, isActive) => {
-        const actionMap = {
-          'move_left': 'a',
-          'move_right': 'd',
-          'move_up': 'w',
-          'move_down': 's',
-          'action_interact': 'w'
-        };
-        const k = actionMap[action];
-        if (k) {
-          if (isActive) held.add(k);
-          else held.delete(k);
-        }
-      });
+    function showCheckedIn() {
+      $('attendance-choices').hidden = true;
+      $('attendance-feedback').textContent = 'Đã điểm danh đủ 5 người. Cả nhóm có thể vào trạm.';
+      $('attendance-proceed').hidden = false;
+      $('attendance-proceed').focus({ preventScroll: true });
     }
-
-    const frame = (now) => {
-      const dt = Math.min(0.06, (now - lastTime) / 1000);
-      lastTime = now;
-
-      const isWalking = activeStep || held.has('w') || held.has('arrowup') || held.has(' ');
-      if (isWalking) {
-        gateProgress += dt * 35; // ~3 seconds to cross
-      }
-
-      if (gateProgress > 100) gateProgress = 100;
-
-      const marker = $('gate-party-marker');
-      const progressText = $('gate-progress-text');
-      const statusEl = $('gate-march-status');
-
-      if (marker) {
-        const visualPct = Math.min(78, 5 + (gateProgress * 0.73));
-        marker.style.left = visualPct + '%';
-      }
-
-      if (progressText) {
-        progressText.textContent = `Tiến độ qua cổng an toàn: ${Math.floor(gateProgress)}% · Cả 5 thành viên (Bạn, Cô Thảo, Duyên, Minh, Bác Mạnh) bước đều nhịp`;
-      }
-
-      if (statusEl) {
-        statusEl.textContent = isWalking ? '🚶‍♂️ ĐANG TIẾN VÀO CỔNG AN TOÀN' : '⏸️ TẠM DỪNG (NHẤN W/SPACE ĐỂ ĐI TIẾP)';
-      }
-
-      if (gateProgress >= 100) {
-        cleanup();
-        if (!s.solved.includes('gate_march')) {
-          s.solved.push('gate_march');
-        }
-        if (!s.solved.includes('summit_gate')) {
-          s.solved.push('summit_gate');
-        }
-        save();
-        render();
-
-        if (statusEl) statusEl.textContent = '🎉 ĐÃ QUA CỔNG AN TOÀN!';
-        if (progressText) {
-          progressText.innerHTML = '<strong style="color:#52c41a">✓ XUẤT SẮC! Cả 5 thành viên (Bạn, Cô Thảo, Duyên, Minh, Bác Mạnh) đã chính thức qua cổng an toàn số 1!</strong>';
-        }
-
-        setTimeout(() => {
-          $('modal').hidden = true;
-          speak([
-            ['Bác Mạnh', 'Cả 5 người chúng ta đã qua cổng an toàn rồi! Lực lượng dân phòng đã ghi nhận danh sách đầy đủ.'],
-            ['Cô Thảo', 'Trưởng làng Minh Anh đang đợi ở Trạm chỉ huy phía trước, các em hãy cùng vào báo cáo thực địa!']
-          ], done);
-        }, 1300);
-        return;
-      }
-
-      animFrame = requestAnimationFrame(frame);
-    };
-
-    animFrame = requestAnimationFrame(frame);
-  }
-
-  // Tình huống LLM 1: AI Biên tập Bức điện Cứu nạn Khẩn cấp gửi Huyện (command_post)
-  async function openIncidentDispatchModal() {
-    const defaultHazards = [
-      'Vết nứt sườn đồi taluy âm D1 nguy cơ trượt lở 500m3 đất đá',
-      'Khối đá tảng sạt trượt chắn ngang hẻm dốc và cống tràn dâng xiết',
-      'Cầu tre dã chiến qua dòng xoáy nước lũ đe dọa cô lập các hộ dân xóm ngoài',
-      'Học sinh và nhân dân sơ tán cần chi viện nước sạch, lương thực khô và chăn ấm phòng hạ thân nhiệt'
-    ];
-
-    const panel = $('panel');
-    panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold);letter-spacing:1px">TÁC CHIẾN CHỈ HUY · BỨC ĐIỆN CỨU NẠN KHẨN CẤP</small>
-        <button id="close-dispatch-modal" style="padding:4px 10px">×</button>
-      </div>
-      <h2>Biên Tập Bức Điện Cứu Nạn Gửi Huyện</h2>
-      <p style="font-size:13px;line-height:1.7;color:#c8d4cf">
-        Trưởng làng Minh Anh cần tổng hợp các điểm hiểm họa thực địa đã phát hiện suốt 5 chương để gửi bức điện khẩn cấp báo cáo Ban Chỉ huy PCTT&TKCN Huyện xin chi viện cứu trợ khẩn cấp.
-      </p>
-
-      <div style="background:#0d1e22;border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0">
-        <strong style="color:var(--gold);font-size:12px">CÁC ĐIỂM HIỂM HỌA THỰC ĐỊA GHI NHẬN:</strong>
-        <ul style="font-size:12px;line-height:1.8;color:#d8e5df;margin:8px 0;padding-left:18px">
-          ${defaultHazards.map(h => `<li>${h}</li>`).join('')}
-        </ul>
-      </div>
-
-      <div id="dispatch-output" hidden></div>
-      <p id="dispatch-status" style="color:var(--gold);font-size:13px;margin:8px 0"></p>
-
-      <div class="buttons" id="dispatch-actions">
-        <button id="btn-compile-dispatch" class="primary">📡 Biên Tập Bức Điện Cứu Nạn Khẩn Cấp (AI LLM) ↵</button>
-      </div>
-    `;
-
-    $('modal').hidden = false;
-    $('close-dispatch-modal').onclick = () => { $('modal').hidden = true; };
-
-    $('btn-compile-dispatch').onclick = async () => {
-      const btn = $('btn-compile-dispatch');
-      const statusEl = $('dispatch-status');
-      const outputEl = $('dispatch-output');
-
-      btn.disabled = true;
-      btn.textContent = 'Đang biên dịch mã điện tín quân báo...';
-      statusEl.textContent = 'Đang kết nối Ban Chỉ huy PCTT&TKCN Huyện...';
-
-      let dispatchResult = null;
-      try {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        const res = await fetch(window.OngdiaApi.url('/api/tactical/incident-dispatch'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller ? controller.signal : undefined,
-          body: JSON.stringify({ hazards: defaultHazards })
-        });
-        if (timeoutId) clearTimeout(timeoutId);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        dispatchResult = await res.json();
-      } catch (err) {
-        console.warn('Network API fail, switching to OfflineFallback:', err);
-        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
-        if (fallback && typeof fallback.evaluateIncident === 'function') {
-          const fb = fallback.evaluateIncident({ hazards: defaultHazards });
-          if (fb) {
-            dispatchResult = {
-              dispatchCode: fb.dispatch_code || ('CD-TKCN-' + Date.now().toString().slice(-4)),
-              reportText: fb.summary || `BỨC ĐIỆN KHẨN CẤP GỬI BAN CHỈ HUY PCTT&TKCN HUYỆN:\n- Căn cứ tình hình thực địa tại địa bàn xã/thôn, báo cáo ghi nhận các điểm xung yếu: Vết nứt sườn đồi taluy D1; tảng đá lăn chắn hẻm dốc và cống ngập xiết; cầu tre dã chiến qua dòng nước lũ.\n- Tình hình nhân mạng: Toàn bộ học sinh và đoàn sơ tán 5 người đã tiếp cận đỉnh đồi an toàn tại nhà văn hóa cộng đồng.\n- Đề xuất ứng phó khẩn cấp: Đề nghị Huyện điều động công binh thông tuyến giao thông, chi viện xuồng cao su cứu hộ và tiếp tế lương thực khô, nước sạch và cơ số thuốc men phòng chống hạ thân nhiệt.`,
-              isOfflineFallback: true
-            };
-          }
-        }
-      }
-
-      if (!dispatchResult || !dispatchResult.dispatchCode) {
-        const code = 'CD-TKCN-' + Date.now().toString().slice(-4);
-        dispatchResult = {
-          dispatchCode: code,
-          reportText: `BỨC ĐIỆN KHẨN CẤP GỬI BAN CHỈ HUY PCTT&TKCN HUYỆN:\n- Căn cứ tình hình thực địa tại địa bàn xã/thôn, báo cáo ghi nhận các điểm xung yếu: Vết nứt sườn đồi taluy D1; tảng đá lăn chắn hẻm dốc và cống ngập xiết; cầu tre dã chiến qua dòng nước lũ.\n- Tình hình nhân mạng: Toàn bộ học sinh và đoàn sơ tán 5 người đã tiếp cận đỉnh đồi an toàn tại nhà văn hóa cộng đồng.\n- Đề xuất ứng phó khẩn cấp: Đề nghị Huyện điều động công binh thông tuyến giao thông, chi viện xuồng cao su cứu hộ và tiếp tế lương thực khô, nước sạch và cơ số thuốc men phòng chống hạ thân nhiệt.`
-        };
-      }
-
-      statusEl.textContent = '✓ Đã mã hóa và phát điện tín thành công!';
-      statusEl.style.color = '#52c41a';
-
-      outputEl.hidden = false;
-      outputEl.innerHTML = `
-        <div class="dispatch-sheet">
-          <div class="dispatch-header">
-            <span style="font-weight:700;color:var(--gold);font-size:12px">BỨC ĐIỆN CỨU HỘ KHẨN CẤP GỬI HUYỆN</span>
-            <span class="dispatch-code">${dispatchResult.dispatchCode}</span>
-          </div>
-          <div class="dispatch-content">${dispatchResult.reportText}</div>
-          <div class="dispatch-stamp">BAN CHỈ HUY PCTT&TKCN · ĐÃ PHÁT ĐIỆN</div>
-        </div>
-      `;
-
-      if (!s.solved.includes('incident_dispatch')) {
-        s.solved.push('incident_dispatch');
-      }
-      if (!s.solved.includes('command_post')) {
-        s.solved.push('command_post');
-      }
+    $('attendance-five').onclick = () => {
+      if (!s.solved.includes('summit_gate')) s.solved.push('summit_gate');
       save();
       render();
-
-      $('dispatch-actions').innerHTML = `
-        <button id="btn-dispatch-proceed" class="primary" style="background:#389e0d;border-color:#52c41a">Tiến Vào Hội Trường An Toàn ➔</button>
-      `;
-
-      $('btn-dispatch-proceed').onclick = () => {
-        $('modal').hidden = true;
-        s.scene = 'safe_hall';
-        if (!s.visited.includes('safe_hall')) s.visited.push('safe_hall');
-        save();
-        render();
-        speak(sceneIntros.safe_hall);
-      };
+      showCheckedIn();
     };
+    $('attendance-proceed').onclick = () => {
+      $('modal').hidden = true;
+      onSpotClick(D.scenes.summit_gate.spots.find(spot => spot.to === 'command_post'));
+    };
+    if (D.canTravel(s, 'command_post')) showCheckedIn();
   }
 
-  // Tình huống LLM 2: 3 Ca Khủng hoảng Y tế sau bão (Hội Chữ Thập Đỏ AI)
-  function openMedicalTriageModal() {
-    const cases = [
-      {
-        id: 'hypothermia',
-        label: 'Ca 1: Hạ thân nhiệt của Minh',
-        icon: '🥶',
-        patient: 'Bạn Minh',
-        situation: 'Minh lội qua dòng nước lũ lạnh buốt, quần áo ướt sũng, toàn thân run bần bật, môi tím tái và có dấu hiệu hạ thân nhiệt.',
-        promptSafe: 'Lau khô toàn thân, thay quần áo khô ấm, ủ ấm vùng lõi ngực và bụng từ từ bằng chăn ấm, cho uống nước ấm hoặc trà gừng ấm; tuyệt đối không hơ lửa trực tiếp hay xoa bóp mạnh làm tụt huyết áp.',
-        promptDanger: 'Cho Minh ngồi sát ngay bếp lửa than đang đỏ rực để hơ nóng thật nhanh và xoa bóp thật mạnh chân tay.'
-      },
-      {
-        id: 'laceration',
-        label: 'Ca 2: Vết rách bắp chân Bác Mạnh',
-        icon: '🩹',
-        patient: 'Bác Mạnh',
-        situation: 'Bác Mạnh bị cành cây gãy cứa rách sâu bắp chân khi bọc lót cho đoàn qua dòng lũ, vết thương chảy máu và dính bùn đất sình lầy.',
-        promptSafe: 'Rửa sạch vết thương bằng nước sạch hoặc nước muối sinh lý, sát khuẩn bằng dung dịch sát trùng y tế, băng ép vô trùng cầm máu; tuyệt đối không đắp lá rừng bừa bãi hay bôi tro than.',
-        promptDanger: 'Nhai nát lá cây dại ven đường đắp vào vết rách và lấy tro than bếp củi bôi kín để bịt miệng vết thương.'
-      },
-      {
-        id: 'co_hazard',
-        label: 'Ca 3: Nguy cơ ngạt khí CO sưởi than',
-        icon: '⚠️',
-        patient: 'Hội trường người dân',
-        situation: 'Trời trở rét căm căm, người dân định khiêng chậu than củi đỏ rực vào đóng chặt tất cả các cửa sổ để sưởi ấm cho cả phòng.',
-        promptSafe: 'Kiên quyết mở toang tất cả các cửa sổ để không khí lưu thông, dập tắt và di chuyển bếp than ra ngoài hiên thoáng khí để phòng chống ngạt khí độc CO không màu không mùi gây tử vong.',
-        promptDanger: 'Đóng kín mít toàn bộ cửa sổ và cửa ra vào để giữ nhiệt độ ấm áp trong phòng sưởi suốt đêm.'
-      }
-    ];
-
-    let activeIdx = 0;
-    const triageSolved = new Set();
-
-    const renderModal = () => {
-      const cur = cases[activeIdx];
-      const panel = $('panel');
-      panel.innerHTML = `
-        <div class="panel-top">
-          <small style="color:var(--gold);letter-spacing:1px">HỘI CHỮ THẬP ĐỎ AI · 3 CA KHỦNG HOẢNG Y TẾ SAU BÃO</small>
-          <button id="close-triage-modal" style="padding:4px 10px">×</button>
-        </div>
-        <h2>Cố Vấn & Sơ Cứu Khẩn Cấp Sau Thiên Tai</h2>
-        <p style="font-size:13px;line-height:1.7;color:#c8d4cf">
-          Đoàn đã an toàn tại Hội trường, nhưng xuất hiện 3 ca y tế khẩn cấp cần phân loại và xử lý chuẩn xác theo hướng dẫn của Hội Chữ thập đỏ Việt Nam.
-        </p>
-
-        <div class="triage-tabs">
-          ${cases.map((c, i) => `
-            <button class="triage-tab-btn ${i === activeIdx ? 'active' : ''} ${triageSolved.has(c.id) ? 'solved' : ''}" data-idx="${i}">
-              ${c.icon} ${c.label} ${triageSolved.has(c.id) ? '✓' : ''}
-            </button>
-          `).join('')}
-        </div>
-
-        <div class="triage-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <strong style="color:#ffd591;font-size:14px">${cur.label}</strong>
-            <span style="font-size:12px;color:${triageSolved.has(cur.id) ? '#52c41a' : '#faad14'}">
-              ${triageSolved.has(cur.id) ? '✓ ĐÃ GIẢI QUYẾT AN TOÀN' : '⚠️ CẦN SƠ CỨU NGAY'}
-            </span>
-          </div>
-          <p style="font-size:13px;line-height:1.7;color:#d8e5df;margin-bottom:12px">
-            <strong>Hiện trạng bệnh nhân:</strong> ${cur.situation}
-          </p>
-
-          <label style="display:block;font-size:12px;color:var(--gold);margin-bottom:6px">Nhập hoặc chọn phương án sơ cứu chuẩn y tế:</label>
-          <textarea id="triage-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Mô tả các bước sơ cứu an toàn theo khuyến cáo Chữ Thập Đỏ..."></textarea>
-
-          <div style="display:flex;flex-direction:column;gap:6px;margin:10px 0">
-            <button class="option" id="btn-suggest-safe" style="text-align:left;font-size:12px;padding:8px 12px">💡 Gợi ý chuẩn: "${cur.promptSafe}"</button>
-            <button class="option" id="btn-suggest-danger" style="text-align:left;font-size:12px;padding:8px 12px;color:#ffa39e">⚠️ Thử phương án sai: "${cur.promptDanger}"</button>
-          </div>
-
-          <div id="triage-critique" hidden></div>
-        </div>
-
-        <div class="buttons" style="display:flex;justify-content:space-between;align-items:center">
-          <button id="btn-submit-triage" class="primary">🩺 Thẩm Định Phương Án Cứu Thương (AI Chữ Thập Đỏ) ↵</button>
-          ${triageSolved.size === 3 ? '<button id="btn-finish-triage" class="primary" style="background:#389e0d;border-color:#52c41a">Tiến Vào Khảo Hạch Tốt Nghiệp 5 Chương ➔</button>' : ''}
-        </div>
-      `;
-
-      $('close-triage-modal').onclick = () => { $('modal').hidden = true; };
-
-      panel.querySelectorAll('.triage-tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          activeIdx = Number(btn.dataset.idx);
-          renderModal();
-        };
-      });
-
-      $('btn-suggest-safe').onclick = () => {
-        $('triage-input').value = cur.promptSafe;
-      };
-
-      $('btn-suggest-danger').onclick = () => {
-        $('triage-input').value = cur.promptDanger;
-      };
-
-      if ($('btn-finish-triage')) {
-        $('btn-finish-triage').onclick = () => {
-          $('modal').hidden = true;
-          openGraduationDebriefModal();
-        };
-      }
-
-      $('btn-submit-triage').onclick = async () => {
-        const inputSolution = $('triage-input').value.trim();
-        const critiqueEl = $('triage-critique');
-        const submitBtn = $('btn-submit-triage');
-
-        if (!inputSolution) {
-          critiqueEl.hidden = false;
-          critiqueEl.className = 'critique-box rejected';
-          critiqueEl.textContent = 'Vui lòng nhập phương án sơ cứu hoặc chọn một trong các gợi ý bên trên.';
-          return;
-        }
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'AI Chữ Thập Đỏ đang thẩm định y tế...';
-
-        let result = null;
-        try {
-          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-          const res = await fetch(window.OngdiaApi.url('/api/medical/triage-solver'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller ? controller.signal : undefined,
-            body: JSON.stringify({
-              caseId: cur.id,
-              solutionText: inputSolution
-            })
-          });
-          if (timeoutId) clearTimeout(timeoutId);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          result = await res.json();
-        } catch (err) {
-          console.warn('Network API fail, switching to OfflineFallback:', err);
-          const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
-          if (fallback && typeof fallback.evaluateTriage === 'function') {
-            const fb = fallback.evaluateTriage(cur.id, { solutionText: inputSolution });
-            if (fb) {
-              result = {
-                approved: fb.passed !== undefined ? fb.passed : true,
-                critique: fb.guidance || 'Phương án sơ cứu được thẩm định qua hệ thống dự phòng ngoại tuyến.',
-                isOfflineFallback: true
-              };
-            }
-          }
-        }
-
-        if (!result) {
-          // Offline fallback
-          const lower = inputSolution.toLowerCase();
-          if (cur.id === 'hypothermia') {
-            const danger = /hơ\s+(?:trực\s+tiếp\s+)?(?:vào\s+)?lửa|xoa\s+bóp\s+thật\s+mạnh/.test(lower) && !/không|tránh/i.test(lower);
-            result = danger
-              ? { approved: false, critique: 'Sai phương pháp nguy hiểm! Tuyệt đối không được hơ lửa trực tiếp hay làm nóng đột ngột nạn nhân hạ thân nhiệt, vì sẽ gây giãn mạch ngoại vi đột ngột làm tụt huyết áp và nguy cơ loạn nhịp tim. Cần ủ ấm trung tâm từ từ bằng chăn và quần áo khô.' }
-              : { approved: true, critique: 'Chính xác! Lau khô, thay quần áo khô và ủ ấm vùng lõi cơ thể (ngực, bụng) từ từ bằng chăn ấm là phác đồ sơ cứu chuẩn quốc tế của Hội Chữ thập đỏ.' };
-          } else if (cur.id === 'laceration') {
-            const danger = /đắp\s+lá|bôi\s+tro|bột\s+than/.test(lower) && !/không|tránh/i.test(lower);
-            result = danger
-              ? { approved: false, critique: 'Sai phương pháp nguy hiểm! Đắp lá cây hoặc tro than bẩn vào vết rách hở dính bùn dễ dẫn đến nhiễm trùng uốn ván hoại tử. Phải rửa sạch và sát trùng vết thương.' }
-              : { approved: true, critique: 'Chính xác! Rửa sạch bằng nước muối sinh lý hoặc nước sạch, sát khuẩn và băng ép cố định vết thương giúp ngăn nhiễm trùng hiệu quả.' };
-          } else {
-            const danger = /đóng\s+kín\s+cửa|tiếp\s+tục\s+đốt/.test(lower) && !/không|tránh/i.test(lower);
-            result = danger
-              ? { approved: false, critique: 'Cực kỳ nguy hiểm! Đốt than trong phòng kín sinh khí CO không màu không mùi gây ngạt thở và tử vong nhanh chóng. Phải mở toang cửa ngay lập tức!' }
-              : { approved: true, critique: 'Rất chuẩn xác! Mở toang cửa cho không khí lưu thông và di chuyển bếp than ra ngoài hiên thoáng khí là cách xử lý sống còn để ngăn ngộ độc khí CO.' };
-          }
-        }
-
-        submitBtn.disabled = false;
-        submitBtn.textContent = '🩺 Thẩm Định Phương Án Cứu Thương (AI Chữ Thập Đỏ) ↵';
-
-        critiqueEl.hidden = false;
-        critiqueEl.className = 'critique-box ' + (result.approved ? 'approved' : 'rejected');
-        critiqueEl.innerHTML = `<strong>${result.approved ? '✓ ĐẠT CHUẨN Y TẾ:' : '⚠️ CẢNH BÁO NGUY HIỂM:'}</strong> ${result.critique}`;
-
-        if (result.approved) {
-          triageSolved.add(cur.id);
-          if (triageSolved.size === 3) {
-            if (!s.solved.includes('medical_triage')) s.solved.push('medical_triage');
-            if (!s.solved.includes('safe_hall')) s.solved.push('safe_hall');
-            save();
-            render();
-          }
-          setTimeout(() => {
-            if (activeIdx < cases.length - 1 && !triageSolved.has(cases[activeIdx + 1].id)) {
-              activeIdx++;
-              renderModal();
-            } else {
-              renderModal();
-            }
-          }, 1500);
-        }
-      };
-    };
-
-    renderModal();
-    $('modal').hidden = false;
-  }
-
-  // Khảo Hạch AI Tốt Nghiệp: Phỏng vấn đúc kết 5 chương và khắc lời khen cá nhân hóa
-  async function openGraduationDebriefModal() {
-    const DEBRIEF_QUESTION = 'Qua toàn bộ 5 chương hành trình từ trường học lên đỉnh đồi an toàn, bài học sinh tồn cốt lõi và cao nhất mà con đã học được là gì để bảo vệ an toàn cho bản thân và cộng đồng?';
-
+  function openIncidentDispatchModal() {
+    const hazards = ['Đất nứt bên sườn đồi', 'Đá chắn lối và nước tràn ở khúc cua', 'Tay vịn cầu tre bị hỏng'];
     const panel = $('panel');
     panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold);letter-spacing:1px">HỘI ĐỒNG KHẢO HẠCH TỐT NGHIỆP · TRƯỞNG LÀNG MINH ANH & CÔ THẢO</small>
-        <button id="close-debrief-modal" style="padding:4px 10px">×</button>
+      <div class="panel-top"><h2>Dự thảo điện báo</h2><button id="close-dispatch-modal" aria-label="Đóng">×</button></div>
+      <p>Bác Minh Anh ghi lại những điểm nhóm em đã quan sát:</p>
+      <ul>${hazards.map(hazard => `<li>${hazard}</li>`).join('')}</ul>
+      <p id="dispatch-status" role="status"></p>
+      <div id="dispatch-output" class="dispatch-sheet" hidden>
+        <div class="dispatch-header"><strong>Bản nháp trong game</strong><span class="dispatch-code"></span></div>
+        <p class="dispatch-content"></p>
       </div>
-      <h2>Khảo Hạch AI Tốt Nghiệp — Đúc Kết 5 Chương</h2>
-      <p style="font-size:15px;color:#fff7df;margin:10px 0;line-height:1.7">
-        <strong>“${DEBRIEF_QUESTION}”</strong>
-      </p>
-      <p style="font-size:13px;color:#c1cdbf">
-        Hãy nêu bài học đúc kết sâu sắc nhất của con. Lời nhận xét và đánh giá cá nhân hóa từ Hội đồng Khảo hạch AI sẽ được vinh danh và khắc trực tiếp lên Chứng Nhận Chiến Sĩ Nhí An Toàn.
-      </p>
-
-      <div style="margin:12px 0">
-        <div class="voice-input-wrapper">
-          <textarea id="debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập bài học sinh tồn cốt lõi (VD: Tính mạng con người là vô giá, tuyệt đối không tiếc của quay lại lấy tài sản; nghiêm túc tuân thủ chỉ huy sơ tán và tương trợ đồng đội theo khoa học)..."></textarea>
-          <button id="btn-mic-debrief" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
-        </div>
-      </div>
-
-      <div class="buttons" style="margin:8px 0;display:block">
-        <button class="option" id="prompt-grad-1" style="margin-bottom:8px;text-align:left;width:100%">Gợi ý đúc kết: "Tính mạng con người luôn là trên hết, tuyệt đối không tiếc của quay lại lấy tài sản; nghiêm túc tuân thủ chỉ huy sơ tán, nắm vững quy tắc địa hình an toàn và tương trợ đồng đội theo phương pháp khoa học."</button>
-        <button class="option" id="prompt-grad-2" style="margin-bottom:8px;text-align:left;width:100%">Gợi ý ngắn: "Bảo vệ an toàn tính mạng là nguyên tắc tối thượng, chấp hành kỷ luật di tản và tương trợ đồng đội vượt qua bão lũ."</button>
-      </div>
-
-      <p id="debrief-status" role="status" style="color:var(--gold)"></p>
-      <div id="debrief-result" hidden style="margin:12px 0"></div>
-
-      <div class="buttons">
-        <button id="btn-submit-debrief" class="primary">Nộp Bài Khảo Hạch AI ↵</button>
+      <div class="short-choices">
+        <button id="btn-compile-dispatch">Tạo bản nháp</button>
+        <button id="btn-dispatch-proceed" class="primary">Vào hội trường →</button>
       </div>
     `;
-
     $('modal').hidden = false;
-    $('close-debrief-modal').onclick = () => { $('modal').hidden = true; };
-
-    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
-    if (VoiceInput && $('debrief-input') && $('btn-mic-debrief')) {
-      VoiceInput.attach({
-        input: $('debrief-input'),
-        button: $('btn-mic-debrief'),
-        lang: 'vi-VN'
-      });
-    }
-
-    $('prompt-grad-1').onclick = () => {
-      $('debrief-input').value = 'Tính mạng con người luôn là trên hết, tuyệt đối không tiếc của quay lại lấy tài sản; nghiêm túc tuân thủ chỉ huy sơ tán, nắm vững quy tắc địa hình an toàn và tương trợ đồng đội theo phương pháp khoa học.';
+    const draft = $('dispatch-output');
+    const status = $('dispatch-status');
+    const generate = $('btn-compile-dispatch');
+    let request;
+    $('close-dispatch-modal').onclick = () => { request?.abort(); $('modal').hidden = true; };
+    $('btn-dispatch-proceed').onclick = () => {
+      request?.abort();
+      $('modal').hidden = true;
+      onSpotClick(D.scenes.command_post.spots.find(spot => spot.to === 'safe_hall'));
     };
-
-    $('prompt-grad-2').onclick = () => {
-      $('debrief-input').value = 'Bảo vệ an toàn tính mạng là nguyên tắc tối thượng, chấp hành kỷ luật di tản và tương trợ đồng đội vượt qua bão lũ.';
-    };
-
-    $('btn-submit-debrief').onclick = async () => {
-      const cleanAnswer = $('debrief-input').value.trim();
-      const statusEl = $('debrief-status');
-      const resultEl = $('debrief-result');
-      const btn = $('btn-submit-debrief');
-
-      if (!cleanAnswer) {
-        statusEl.textContent = 'Vui lòng nhập bài học đúc kết của con trước khi nộp.';
-        return;
-      }
-
-      btn.disabled = true;
-      statusEl.textContent = 'Hội đồng Khảo hạch AI đang chấm điểm và thẩm định bài học...';
-
-      let result = null;
+    generate.onclick = async () => {
+      if (generate.disabled) return;
+      generate.disabled = true;
+      status.textContent = 'Đang soạn bản nháp…';
+      request = new AbortController();
+      const timer = setTimeout(() => request.abort(), 5000);
+      let dispatchResult;
       try {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        const res = await fetch(window.OngdiaApi.url('/api/debrief/evaluate'), {
+        const response = await fetch(window.OngdiaApi.url('/api/tactical/incident-dispatch'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: controller ? controller.signal : undefined,
-          body: JSON.stringify({
-            chapter: 5,
-            question: DEBRIEF_QUESTION,
-            playerAnswer: cleanAnswer
-          })
+          signal: request.signal,
+          body: JSON.stringify({ hazards })
         });
-        if (timeoutId) clearTimeout(timeoutId);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        result = await res.json();
-      } catch (err) {
-        console.warn('Network API fail, switching to OfflineFallback:', err);
-        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
-        if (fallback && typeof fallback.evaluateDebrief === 'function') {
-          result = fallback.evaluateDebrief(5, DEBRIEF_QUESTION, cleanAnswer);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        dispatchResult = await response.json();
+      } catch (_) {
+        dispatchResult = null;
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!draft.isConnected || $('modal').hidden) return;
+
+      draft.querySelector('.dispatch-code').textContent = dispatchResult?.dispatchCode || 'Bản nháp';
+      draft.querySelector('.dispatch-content').textContent = dispatchResult?.reportText ||
+        `Cả nhóm 5 người đã tới nhà văn hóa. Cần báo cho các nhóm đi sau về các điểm sau:\n${hazards.join('\n')}`;
+      draft.hidden = false;
+      status.textContent = 'Bản nháp đã sẵn sàng để xem.';
+      if (!s.solved.includes('incident_dispatch')) s.solved.push('incident_dispatch');
+      save();
+    };
+  }
+
+  function openMedicalTriageModal() {
+    const cases = [
+      { id: 'hypothermia', situation: 'Minh mặc áo ướt và đang run. Em nói gì với cô Thảo?', report: 'Cô ơi, áo Minh ướt và bạn đang run.', distractor: 'Mình cứ ngồi chờ Minh hết run.' },
+      { id: 'laceration', situation: 'Em thấy bác Mạnh bị rách ở chân. Em báo gì cho người phụ trách?', report: 'Bác Mạnh bị rách ở chân và đang cần giúp.', distractor: 'Chỉ báo rằng bác Mạnh đã đến nơi.' },
+      { id: 'co_hazard', situation: 'Có bếp than đang cháy trong một phòng kín. Em nói gì với người phụ trách?', report: 'Có bếp than đang cháy trong phòng kín.', distractor: 'Chuyện này chưa cần báo cho ai.' }
+    ];
+    const panel = $('panel');
+    let index = 0;
+
+    function renderCase() {
+      const current = cases[index];
+      panel.innerHTML = `
+        <div class="panel-top"><h2>Báo người lớn khi cần giúp</h2><button id="close-triage-modal" aria-label="Đóng">×</button></div>
+        <p>Tình huống ${index + 1}/${cases.length}</p>
+        <p>${current.situation}</p>
+        <div class="short-choices" id="help-choices">
+          <button data-report-cue="${current.id}" id="help-report">${current.report}</button>
+          <button id="help-wait">${current.distractor}</button>
+        </div>
+        <p id="help-feedback" role="status"></p>
+        <button id="help-next" class="primary" hidden>${index < cases.length - 1 ? 'Tình huống tiếp theo →' : 'Về hội trường →'}</button>
+      `;
+      $('close-triage-modal').onclick = () => { $('modal').hidden = true; };
+      $('help-wait').onclick = () => {
+        $('help-feedback').textContent = 'Người lớn cần biết em thấy gì để có thể giúp. Hãy thử báo lại.';
+      };
+      $('help-report').onclick = () => {
+        $('help-feedback').textContent = 'Em đã báo rõ điều cần chú ý để người lớn tới giúp.';
+        $('help-choices').hidden = true;
+        $('help-next').hidden = false;
+        $('help-next').focus({ preventScroll: true });
+      };
+      $('help-next').onclick = () => {
+        if (index < cases.length - 1) {
+          index += 1;
+          renderCase();
+          panel.scrollTop = 0;
+          panel.querySelector('h2').setAttribute('tabindex', '-1');
+          panel.querySelector('h2').focus({ preventScroll: true });
+          return;
         }
-      }
-
-      if (!result) {
-        const lower = cleanAnswer.toLowerCase();
-        const dangerous = /(?:tiếc của|quay lại lấy|tài sản quý hơn)/i.test(lower);
-        result = dangerous
-          ? { passed: false, feedback: 'Chưa đạt! Tính mạng con người luôn là trên hết, tuyệt đối không được tiếc của hay quay lại lấy tài sản trong thiên tai.' }
-          : { passed: true, feedback: 'Xuất sắc! Con đã nắm vững nguyên tắc cốt lõi: Tính mạng con người là vô giá, tuân thủ kỷ luật sơ tán và tương trợ đồng đội bằng phương pháp khoa học.' };
-      }
-
-      btn.disabled = false;
-      statusEl.textContent = '';
-      resultEl.hidden = false;
-
-      if (result.passed) {
-        resultEl.innerHTML = `<div class="critique-box approved"><strong>✓ ĐẠT CHUẨN TỐT NGHIỆP:</strong> ${result.feedback}</div>`;
-        s.complete = true;
-        s.certPraise = result.feedback;
+        if (!s.solved.includes('medical_triage')) s.solved.push('medical_triage');
         save();
         render();
+        $('modal').hidden = true;
+      };
+    }
 
-        setTimeout(() => {
-          showCertificateModal(result.feedback);
-        }, 1300);
-      } else {
-        resultEl.innerHTML = `<div class="critique-box rejected"><strong>⚠️ CHƯA ĐẠT:</strong> ${result.feedback}</div>`;
+    renderCase();
+    $('modal').hidden = false;
+  }
+
+  function openGraduationDebriefModal() {
+    const question = 'Khi cô báo sơ tán mà em còn để quên đồ trong lớp, em sẽ làm gì?';
+    const panel = $('panel');
+    panel.innerHTML = `
+      <div class="panel-top"><h2>Một điều em sẽ nhớ</h2><button id="close-debrief-modal" aria-label="Đóng">×</button></div>
+      <p>${question}</p>
+      <div class="short-choices" id="graduation-choices">
+        <button id="graduation-safety">Ở cùng nhóm, đi theo cô và để đồ lại.</button>
+        <button id="graduation-belongings">Quay lại lấy đồ rồi chạy theo nhóm.</button>
+      </div>
+      <p id="debrief-status" role="status"></p>
+      <div class="short-choices" id="graduation-next" hidden>
+        <button id="graduation-certificate" class="primary">Xem chứng nhận →</button>
+        <details>
+          <summary>Kể thêm bằng lời của em</summary>
+          <form id="graduation-note" class="short-choices">
+            <label for="debrief-input">Em học được điều gì từ hành trình?</label>
+            <div class="voice-input-wrapper">
+              <textarea id="debrief-input" rows="2" maxlength="400" required></textarea>
+              <button id="btn-mic-debrief" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời">🎤</button>
+            </div>
+            <button id="btn-submit-debrief" type="submit">Nhận lời nhận xét</button>
+            <p id="debrief-result" role="status"></p>
+          </form>
+        </details>
+      </div>
+    `;
+    $('modal').hidden = false;
+    const status = $('debrief-status');
+    const openCertificate = $('graduation-certificate');
+    let request;
+    $('close-debrief-modal').onclick = () => { request?.abort(); $('modal').hidden = true; };
+    $('graduation-belongings').onclick = () => {
+      status.textContent = 'Quay lại sẽ khiến em tách khỏi nhóm. Em có thể chọn lại.';
+    };
+    $('graduation-safety').onclick = () => {
+      status.textContent = 'Em đã chọn ở cùng nhóm và ưu tiên an toàn.';
+      s.complete = true;
+      if (!s.solved.includes('safe_hall')) s.solved.push('safe_hall');
+      s.certPraise ||= status.textContent;
+      save();
+      render();
+      $('graduation-choices').hidden = true;
+      $('graduation-next').hidden = false;
+      openCertificate.focus({ preventScroll: true });
+    };
+    openCertificate.onclick = () => { request?.abort(); showCertificateModal(); };
+
+    const input = $('debrief-input');
+    const resultEl = $('debrief-result');
+    const submit = $('btn-submit-debrief');
+    window.VoiceInput?.attach({ input, button: $('btn-mic-debrief'), lang: 'vi-VN' });
+    $('graduation-note').onsubmit = async (event) => {
+      event.preventDefault();
+      const playerAnswer = input.value.trim();
+      if (!playerAnswer || submit.disabled) return;
+      request = new AbortController();
+      const timer = setTimeout(() => request.abort(), 5000);
+      submit.disabled = true;
+      resultEl.textContent = 'Đang đọc câu trả lời…';
+      try {
+        const response = await fetch(window.OngdiaApi.url('/api/debrief/evaluate'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: request.signal,
+          body: JSON.stringify({ chapter: 5, question: 'Em học được điều gì từ hành trình?', playerAnswer })
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const result = await response.json();
+        if (!resultEl.isConnected || $('modal').hidden) return;
+        resultEl.textContent = result.feedback || 'Cảm ơn em đã chia sẻ.';
+        if (result.passed && typeof result.feedback === 'string') {
+          s.certPraise = result.feedback;
+          save();
+        }
+      } catch (_) {
+        if (!resultEl.isConnected || $('modal').hidden) return;
+        resultEl.textContent = 'Cảm ơn em đã kể lại. Em có thể xem chứng nhận ngay.';
+      } finally {
+        clearTimeout(timer);
+        submit.disabled = false;
       }
     };
   }
 
-  function showCertificateModal(praiseText) {
-    const feedback = praiseText || s.certPraise || 'Xuất sắc! Con đã nắm vững nguyên tắc cứu nạn: tính mạng con người luôn là trên hết, tuân thủ kỷ luật di tản và bảo vệ bản thân cùng tập thể.';
+  function showCertificateModal() {
+    const feedback = s.certPraise || 'Em đã hoàn thành hành trình, ở cùng nhóm và ưu tiên an toàn.';
     const panel = $('panel');
     panel.innerHTML = `
       <div class="cert-card">
-        <div class="cert-header">BAN CHỈ HUY PHÒNG CHỐNG THIÊN TAI VÀ TÌM KIẾM CỨU NẠN THÔN</div>
+        <div class="cert-header">CƠN MƯA LỚN</div>
         <div class="cert-title">CHỨNG NHẬN CHIẾN SĨ NHÍ AN TOÀN</div>
-        <div style="font-size:12px;letter-spacing:1px;color:#d5bd87;margin-bottom:8px">VINH DANH HOÀN THÀNH XUẤT SẮC 5 CHƯƠNG PHÒNG CHỐNG THIÊN TAI BÃO LŨ</div>
-        <div class="cert-recipient">TRAO TẶNG: BẠN & TẬP THỂ LỚP 7B</div>
+        <div class="cert-recipient">DÀNH CHO EM VÀ LỚP 4B</div>
         <p class="cert-body">
-          Đã xuất sắc hoàn thành trọn vẹn Hành trình 5 Chương phòng chống lũ quét & sạt lở đất:
-          Từ sơ tán có tổ chức ở trường học (Ch1), phân tích và chọn đường vòng an toàn qua Cầu Bắc (Ch2),
-          nhận diện vết nứt sườn đồi và dòng bùn bằng Bộ đàm AI (Ch3), kiên quyết đặt tính mạng lên số 1 để cứu bạn học (Ch4),
-          và hội quân an toàn tại Nhà văn hóa thôn, biên tập bức điện cứu nạn khẩn cấp, xử lý 3 ca khủng hoảng y tế tại Đỉnh đồi an toàn (Ch5).
+          Em đã hoàn thành hành trình 5 chương, từ lớp học đến điểm tập kết trên đồi.
         </p>
 
         <div class="cert-praise-box">
-          <div class="cert-praise-title">🎖️ Lời Khen Khắc Ghi Cá Nhân Hóa Từ Ban Chỉ Huy & AI Cố Vấn:</div>
-          <p id="cert-feedback" class="cert-feedback">${feedback}</p>
+          <div class="cert-praise-title">Điều em đã làm được</div>
+          <p id="cert-feedback" class="cert-feedback"></p>
         </div>
 
         <div class="cert-badge-row">
-          <span class="cert-badge">🏅 Trinh Sát Địa Chất</span>
-          <span class="cert-badge">❤️ Tinh Thần Đồng Đội</span>
-          <span class="cert-badge">🛡️ Sơ Cứu Chuẩn Chữ Thập Đỏ</span>
-          <span class="cert-badge">🌟 Chiến Sĩ Xuất Sắc 5 Chương</span>
+          <span class="cert-badge">Quan sát dấu hiệu</span>
+          <span class="cert-badge">Ở cùng nhóm</span>
+          <span class="cert-badge">Báo người lớn</span>
         </div>
-        <p style="font-size:12px;color:#9eb1a4;margin-top:14px">
-          <em>Xác nhận bởi Trưởng làng Minh Anh & Cô giáo chủ nhiệm Nguyễn Thị Thảo</em>
-        </p>
       </div>
-      <div class="buttons" style="justify-content:center">
+      <div class="buttons" id="certificate-actions" style="justify-content:center">
         <button id="btn-print-cert" style="font-size:13px">🖨️ In / Lưu Chứng Nhận (PDF)</button>
         <a href="index.html" class="primary" style="display:inline-flex;align-items:center;padding:10px 20px;border-radius:4px">Trở về Trang Chủ Tổng Hành Trình 🏠</a>
+        <button id="close-cert">Về hội trường</button>
       </div>
     `;
+    panel.scrollTop = 0;
     $('modal').hidden = false;
+    $('cert-feedback').textContent = feedback;
+    $('close-cert').onclick = () => { $('modal').hidden = true; };
 
     $('btn-print-cert').onclick = () => {
       window.print();
@@ -1033,9 +638,23 @@
       });
     }
 
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => {
+        const width = canvas.offsetWidth;
+        const height = canvas.offsetHeight;
+        if (!width || !height || (width === w && height === h)) return;
+        for (const drop of drops) {
+          drop.x *= width / w;
+          drop.y *= height / h;
+        }
+        w = canvas.width = width;
+        h = canvas.height = height;
+      }).observe(canvas);
+    }
+
     function loop() {
       const density = window.FxQuality ? window.FxQuality.rainDensity() : 1;
-      if (density <= 0) {
+      if (document.hidden || density <= 0) {
         ctx.clearRect(0, 0, w, h);
         setTimeout(loop, 500);
         return;
@@ -1102,13 +721,13 @@
           <small style="color:var(--gold)">SỔ TAY TỔNG KẾT 5 CHƯƠNG</small>
           <button id="close-journal">Đóng ×</button>
         </div>
-        <h2>Hành trình hoàn thành trọn vẹn 5/5 Chương</h2>
+        <h2>Điều cần nhớ qua 5 chương</h2>
         <ul style="line-height:2;padding-left:20px;font-size:13px;color:#d2d9d1">
           <li><strong>Chương 01:</strong> Sơ tán từ lớp học 4B ra cổng sau trường.</li>
           <li><strong>Chương 02:</strong> Phân tích 3 tuyến đường và vượt Cầu Bắc an toàn.</li>
-          <li><strong>Chương 03:</strong> Vượt sườn đồi nứt nẻ, nhận diện sạt trượt bằng Bộ đàm AI.</li>
-          <li><strong>Chương 04:</strong> Cứu bạn Minh ở xóm ngoài, ưu tiên tính mạng trên hết.</li>
-          <li><strong>Chương 05:</strong> Hội quân Đỉnh Đồi An Toàn và nhận Chứng nhận Chiến sĩ nhí.</li>
+          <li><strong>Chương 03:</strong> Quan sát dấu hiệu rồi báo cho người lớn.</li>
+          <li><strong>Chương 04:</strong> Giúp Minh ở cùng nhóm, tìm lối khác khi gặp cầu bị hỏng.</li>
+          <li><strong>Chương 05:</strong> Điểm danh và kể cho bác Minh Anh điều em đã thấy.</li>
         </ul>
       `;
       $('modal').hidden = false;
@@ -1116,6 +735,7 @@
     };
 
     window.addEventListener('keydown', (e) => {
+      if (e.target.closest?.('button, a, select, input, textarea, summary')) return;
       if (!$('dialogue').hidden && (e.code === 'Space' || e.code === 'Enter')) {
         e.preventDefault();
         advanceDialogue();
@@ -1134,7 +754,9 @@
 
     $('stage').addEventListener('click', (e) => {
       if (!$('dialogue').hidden || !$('modal').hidden || !s.started) return;
-      const rect = $('stage').getBoundingClientRect();
+      const scene = window.MobileViewport?.sceneArea?.($('stage')) || $('stage');
+      if (!scene.contains(e.target) || e.target.closest('button')) return;
+      const rect = scene.getBoundingClientRect();
       const clickX = ((e.clientX - rect.left) / rect.width) * 100;
       s.position.x = Math.max(12, Math.min(88, clickX));
       render();
@@ -1143,7 +765,7 @@
 
   // Ngữ cảnh bộ điều khiển cảm ứng: chỉ hiện D-pad trong mini-game WASD.
   function syncControls() {
-    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden);
+    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden || !$('dialogue').hidden);
     if (!window.MobileControls || !window.MobileControls.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
     else if (!$('modal').hidden) window.MobileControls.setContext('modal');
@@ -1192,7 +814,7 @@
             if (!$('dialogue').hidden) {
               advanceDialogue();
             } else if ($('modal').hidden && s.started) {
-              const currentScene = data.scenes[s.scene];
+              const currentScene = D.scenes[s.scene];
               if (currentScene && currentScene.spots) {
                 let closestSpot = null;
                 let minDist = 30;

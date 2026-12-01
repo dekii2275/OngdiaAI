@@ -29,40 +29,32 @@ test('Task 6: chapter04.css và chapter04.js tích hợp hiệu ứng dòng su�
   );
 });
 
-test('Task 6: chapter04.js có tình huống LLM 1 đối thoại tâm lý thuyết phục Minh ưu tiên tính mạng', () => {
+test('Chương 4 có lựa chọn trò chuyện với Minh và lời nhắn tự chọn', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter04.js'), 'utf8');
   assert.ok(js.includes('/api/radio/chat'), 'Phải gọi /api/radio/chat để trò chuyện với Minh');
   assert.ok(js.includes("channel: 'minh'") || js.includes('channel:"minh"'), 'Phải gửi channel minh');
-  assert.ok(js.includes('minhSaved') || js.includes('tranh') || js.includes('tính mạng'), 'Phải xử lý cứu Minh và giải tỏa tâm lý tiếc tranh');
+  assert.match(js, /\$\('btn-quick-persuade'\).onclick = \(\) => confirm/);
+  assert.match(js, /\$\('btn-ask-thao'\).onclick = \(\) => confirm/);
 });
 
-test('Task 6: chapter04.js có tình huống LLM 2 AI Giám định hiện trường & Lập phác đồ vượt cầu tre (Tactical Bridge Blueprint)', () => {
-  const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter04.js'), 'utf8');
-  assert.ok(js.includes('/api/tactical/bridge-blueprint'), 'Phải gọi /api/tactical/bridge-blueprint');
-  assert.ok(
-    js.includes('Mối buộc tre lỏng') || js.includes('Thân tre đực rêu trơn') || js.includes('Dòng xoáy mạn phải'),
-    'Phải gửi dữ liệu kiểm tra hiện trường cầu tre'
-  );
-  assert.ok(js.includes('zones') || js.includes('tacticalNote') || js.includes('phác đồ') || js.includes('blueprint'), 'Phải xử lý hiển thị phác đồ kỹ thuật 3 phân khu');
+test('Chương 4 chỉ mở lối lên dốc khi đã xử lý cảnh cầu bị hỏng', () => {
+  const data = require('../web/js/chapter04-data.js');
+  const state = data.restore({ ...data.initial(), scene: 'bamboo_bridge', started: true });
+  assert.equal(data.canTravel(state, 'safe_ascent'), false);
+  state.solved.push('bamboo_bridge');
+  assert.equal(data.canTravel(state, 'safe_ascent'), true);
 });
 
-test('Task 6: chapter04.js có mini-sequence WASD bọc lót cho Minh qua cầu tre dã chiến', () => {
+test('Chương 4 có thử thăng bằng một nút trên đường khô và đường đi tiếp', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter04.js'), 'utf8');
-  assert.ok(
-    js.includes('bridge-minigame') || js.includes('startBridgeCrossing') || js.includes('crossBambooBridge') || js.includes('startBridgeWalk'),
-    'Phải có hàm mini-sequence vượt cầu tre'
-  );
-  assert.ok(js.includes('thăng bằng') || js.includes('balance') || js.includes('chao đảo') || js.includes('sway'), 'Phải có cơ chế giữ thăng bằng chống chao đảo');
-  assert.ok(js.includes('xoáy nước') || js.includes('dòng nước') || js.includes('current') || js.includes('whirlpool'), 'Phải có yếu tố hiểm họa dòng xoáy nước lũ');
+  assert.match(js, /\$\('bridge-practice'\).onclick = startDetourWalk/);
+  assert.match(js, /\$\('bridge-detour'\).onclick = completeDetour/);
+  assert.match(js, /prefers-reduced-motion: reduce/);
 });
 
-test('Task 6: chapter04.js có khảo hạch AI kết thúc chương cấp PASS CHƯƠNG 04', () => {
+test('Chương 4 mở Chương 5 sau lựa chọn tổng kết cục bộ', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter04.js'), 'utf8');
-  assert.ok(js.includes('/api/debrief/evaluate'), 'Phải gọi API khảo hạch cuối chương');
-  assert.ok(
-    js.includes('Tại sao khi vượt cầu tre dã chiến trong dòng nước lũ, chúng ta bắt buộc phải đi từng người một cách nhau 3 mét và tuyệt đối không nhìn xuống xoáy nước?'),
-    'Câu hỏi khảo hạch phải đúng câu hỏi sư phạm'
-  );
+  assert.match(js, /\$\('ch4-recap-right'\).onclick/);
   assert.ok(js.includes('PASS CHƯƠNG 04: CHIẾN SĨ CỨU HỘ ĐỒNG ĐỘI'), 'Phải cấp danh hiệu PASS CHƯƠNG 04: CHIẾN SĨ CỨU HỘ ĐỒNG ĐỘI');
   assert.ok(js.includes('chapter05.html'), 'Phải mở khóa liên kết tới Chương 05');
 });

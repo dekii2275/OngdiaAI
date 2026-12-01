@@ -13,15 +13,15 @@ test('forward connections require their local puzzle, return connections remain 
 test('sequence puzzles reject incomplete, reordered and distractor answers',()=>{
  for(const id of ['gate','concrete','highroad']){const answer=P.puzzles[id].answer;assert.equal(P.correct(id,answer),true);assert.equal(P.correct(id,answer.slice(1)),false);assert.equal(P.correct(id,[...answer].reverse()),false);assert.equal(P.correct(id,[...answer,'village']),false);}
 });
-test('matching puzzles require all observation relationships and route distances',()=>{
+test('matching puzzles require all observation relationships',()=>{
  for(const id of ['junction','north']){const answer=P.puzzles[id].answer;assert.equal(P.correct(id,answer),true);assert.equal(P.correct(id,{}),false);const wrong={...answer};wrong[Object.keys(wrong)[0]]='wrong';assert.equal(P.correct(id,wrong),false);}
 });
 test('old saved journeys migrate solved puzzles without losing progress',()=>{
  const raw=D.initial();delete raw.solved;raw.visited=['gate','junction','hill','north','concrete'];raw.judged=['hill'];raw.clues=['rock'];const s=D.restore(raw);assert.deepEqual(s.solved,['gate','junction','hill','north']);assert.deepEqual(s.clues,['rock']);
  const modern=D.initial();modern.solved=['gate','gate','bad'];assert.deepEqual(D.restore(modern).solved,['gate']);
 });
-test('bridge blocks until all observations, judgments and guide confirmation exist',()=>{
- const s=D.initial();s.scene='concrete';assert.equal(D.canTravel(s,'highroad'),false);s.clues=Object.values(D.required).flat();s.judged=['hill','suspension'];assert.equal(D.canCross(s),false);s.manh=true;assert.equal(D.canCross(s),false);s.solved.push('concrete');assert.equal(D.canCross(s),true);assert.equal(D.canTravel(s,'highroad'),true);s.clues=s.clues.filter(id=>id!=='level');assert.equal(D.canCross(s),false);
+test('bridge requires the key clues, judgments and guide confirmation',()=>{
+ const s=D.initial();s.scene='concrete';assert.equal(D.canTravel(s,'highroad'),false);s.clues=Object.values(D.coreClues).flat();s.judged=['hill','suspension'];assert.equal(D.canCross(s),false);s.manh=true;assert.equal(D.canCross(s),false);s.solved.push('concrete');assert.equal(D.canCross(s),true);assert.equal(D.canTravel(s,'highroad'),true);s.clues=s.clues.filter(id=>id!=='level');assert.equal(D.canCross(s),false);
 });
 test('save restoration filters malformed data and prevents skipping to far bank',()=>{
  const s=D.initial();s.scene='refuge';s.clues=['bad','rock','rock'];s.position={x:Infinity,y:-50};const restored=D.restore(s);assert.equal(restored.scene,'concrete');assert.deepEqual(restored.clues,['rock']);assert.equal(restored.position.x,48);assert.equal(D.restore({version:2,scene:'nonexistent'}),null);

@@ -37,4 +37,8 @@ test('Subtask 2.1: Chapter03 Puzzles xác thực đáp án chính xác', () => {
   // Kiểm tra đáp án chuẩn cho puzzle boulder_pass
   assert.equal(correct('boulder_pass', puzzles.boulder_pass.answer), true);
   assert.equal(correct('boulder_pass', ['wrong', 'order']), false);
+  assert.equal(puzzles.crack_zone.kind, 'observation');
+  assert.deepEqual(puzzles.crack_zone.cues.map(cue => cue.id), ch03Data.required.crack_zone);
+  assert.equal(correct('crack_zone', 'closer'), false);
+  assert.equal(correct('crack_zone', 'report'), true);
 });

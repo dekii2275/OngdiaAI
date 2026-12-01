@@ -3,14 +3,14 @@
 
   const puzzles = {
     village_outskirts: {
-      title: 'Kỹ năng di chuyển qua bùn lún xóm đồi',
+      title: 'Ngõ đã bị bùn lấp',
       kind: 'sequence',
-      intro: 'Bùn ngập ngõ xóm kèm cành cây mục. Hãy sắp xếp các bước an toàn để vượt qua ngõ xóm.',
-      hint: 'Dùng gậy kiểm tra độ lún → Tránh cành cây mục trơn trượt → Bước đều theo dấu chân người trước.',
+      intro: 'Cả nhóm cần tới trạm sơ tán. Xếp những việc sẽ làm.',
+      hint: 'Trước hết hãy để người lớn biết đường đã bị chắn.',
       options: [
-        ['walk', 'Bước đều chân theo vệt đất cứng của người đi trước'],
-        ['probe', 'Dùng gậy gõ kiểm tra độ lún và vật nhọn ẩn dưới bùn'],
-        ['avoid', 'Tránh giẫm lên cành cây mục và tôn phế liệu trơn trượt']
+        ['walk', 'Cùng cô đi theo lối đã được kiểm tra'],
+        ['probe', 'Báo cô Thảo ngõ bị bùn lấp'],
+        ['avoid', 'Chờ chỉ dẫn cùng cả nhóm']
       ],
       answer: ['probe', 'avoid', 'walk']
     },
@@ -32,14 +32,14 @@
       answer: { life: 'precious', drawing: 'recreate', danger: 'refuse' }
     },
     bamboo_bridge: {
-      title: 'Quy tắc vượt cầu tre dã chiến trong lũ',
+      title: 'Cầu tre đang hư hỏng',
       kind: 'sequence',
-      intro: 'Cầu tre bắc qua khe nước siết có tay vịn yếu. Sắp xếp quy trình an toàn trước và trong khi qua cầu.',
-      hint: 'Kiểm tra buộc chặt tay vịn → Đi từng người cách nhau 3m → Hai tay bám chắc, mắt nhìn thẳng.',
+      intro: 'Tay vịn đã lỏng, nước chảy xiết. Xếp những việc cả nhóm cần làm.',
+      hint: 'Hãy để người lớn biết cầu có dấu hiệu hư hỏng.',
       options: [
-        ['brace', 'Kiểm tra và buộc chặt lại thanh giằng tay vịn tre'],
-        ['single', 'Đi từng người một, giữ cự ly tối thiểu 3 mét'],
-        ['focus', 'Hai tay bám chắc, mắt nhìn thẳng bờ đối diện, không nhìn xoáy nước']
+        ['brace', 'Dừng lại, báo cô Thảo'],
+        ['single', 'Đợi cùng nhóm để nghe chỉ dẫn'],
+        ['focus', 'Đi cùng cô theo lối đã được kiểm tra']
       ],
       answer: ['brace', 'single', 'focus']
     },
@@ -47,7 +47,7 @@
       title: 'Đội hình vượt dốc đá lên Đỉnh đồi',
       kind: 'sequence',
       intro: 'Con dốc lát đá kiên cố dẫn thẳng tới nhà văn hóa. Sắp xếp đội hình gắn kết bảo vệ thành viên yếu nhất.',
-      hint: 'Bác Mạnh dẫn đầu → Cô Thảo đi cạnh nắm tay Minh → Bạn và Duyên bọc lót phía sau.',
+      hint: 'Ai biết đường để dẫn cả nhóm?',
       options: [
         ['scout', 'Bác Mạnh dẫn đầu kiểm tra từng bậc đá'],
         ['support', 'Cô Thảo đi cạnh nắm chặt tay dìu bạn Minh'],

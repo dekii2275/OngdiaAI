@@ -54,11 +54,11 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
     await until("!!document.querySelector('#puzzle-submit')");
     await click('#puzzle-submit');assert.equal((await state()).solved.includes(id),false,'wrong or empty answer must not unlock');
     if(puzzle.kind==='sequence'){for(const key of puzzle.answer)await click('[data-card="'+key+'"]');}
-    else for(const [key,value] of Object.entries(puzzle.answer))await evaluate("document.querySelector('[data-match=\""+key+"\"]').value="+JSON.stringify(value));
+    else for(const [key,value] of Object.entries(puzzle.answer)){await click(`[data-match-row="${key}"]`);await click(`[data-match-option="${value}"]`);}
     await screenshot('puzzle-'+id);await click('#puzzle-submit');assert.ok((await state()).solved.includes(id));await click('#puzzle-done');
   };
   const state=()=>evaluate("JSON.parse(localStorage.getItem('ongdia.chapter02.v2'))");
-  const directory=path.join(root,'output','qa','chapter02');await fs.mkdir(directory,{recursive:true});
+  const directory=process.env.QA_OUTPUT_DIR || path.join(root,'output','qa','chapter02');await fs.mkdir(directory,{recursive:true});
   const screenshot=async name=>{await evaluate("document.fonts.ready");await wait(450);const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});await fs.writeFile(path.join(directory,name+'.png'),Buffer.from(shot.data,'base64'));};
   await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
@@ -90,10 +90,12 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await spot('to-refuge');assert.ok(await evaluate("document.querySelector('#panel').textContent.includes('Mốc chỉ dẫn')"));await click('#close-panel');await spot('highroad-marker');await drain();await spot('to-refuge');await solve('highroad');await drain();await screenshot('10-refuge');await spot('finale');for(let i=0;i<3;i++)await click('[data-reflect="1"]');await until("JSON.parse(localStorage.getItem('ongdia.chapter02.v2')).complete===true");await until("!document.querySelector('#dialogue').hidden");await drain();assert.equal((await state()).complete,true);assert.equal((await state()).solved.length,8);assert.equal((await state()).origin.hasBear,true);await screenshot('11-results');
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await click('#replay');await drain();await spot('to-junction');await solve('gate');await drain();await screenshot('12-mobile-junction');
   await send('Emulation.setTouchEmulationEnabled',{enabled:true});
-  const touchPoint=await evaluate("(()=>{const r=document.querySelector('[data-spot=to-hill]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
-  const tap=async()=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...touchPoint,id:0,radiusX:4,radiusY:4,force:1}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(200);};
-  await tap();assert.equal((await state()).scene,'junction');assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-spot=to-hill] .arrow-tip')).visibility"),'visible');await screenshot('14-mobile-arrow');
-  await tap();await solve('junction');await drain();assert.equal((await state()).scene,'hill');await spot('back-hill');await drain();
+  const touchPoint=await evaluate("(()=>{const button=document.querySelector('[data-action-for=to-hill]');const r=button.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,label:button.textContent,hit:button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()");
+  assert.match(touchPoint.label,/Đường men sườn đồi/);
+  assert.equal(touchPoint.hit,true,'the visible destination must receive a touch');
+  const tap=async()=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:touchPoint.x,y:touchPoint.y,id:0,radiusX:4,radiusY:4,force:1}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(200);};
+  await screenshot('14-mobile-destinations');
+  await tap();await solve('junction');await drain();assert.equal((await state()).scene,'hill','one touch opens the named route');await spot('back-hill');await drain();
   assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"),true);
   await click('#map');await screenshot('13-mobile-map');assert.equal(await evaluate("(()=>{const r=document.querySelector('#panel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()"),true);await click('#close-panel');
   await evaluate("(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()));})()");

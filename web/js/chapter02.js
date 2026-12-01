@@ -11,15 +11,12 @@
   
   const intros = {
     gate: [
-      ['Duyên', 'Cô ơi… mưa còn lớn hơn lúc nãy.'],
-      ['Thảo', 'Hai em đi sát cô. Điểm tập kết ở trên đồi, nhưng phải chọn đường tới đó an toàn.'],
-      ['Mạnh', '[Bộ đàm] Đường phía đông có nước tràn. Không đi hướng đó nữa.'],
-      ['Minh Anh', '[Bộ đàm] Các nhóm từ trường tìm tuyến khác. Không ai tự ý đi qua vùng nước chảy.']
+      ['Mạnh', '[Bộ đàm] Đường phía đông đã ngập. Các nhóm từ trường tìm tuyến khác.'],
+      ['Thảo', 'Điểm tập kết ở trên đồi. Hai em đi sát cô tới ngã ba để xem các lối.']
     ],
     junction: [
-      ['Duyên', 'Có ba đường… Cầu treo gần nhất chỉ 200m thôi cô ơi! Hay mình qua đó cho nhanh?'],
-      ['Thảo', 'Không chọn chỉ vì gần. Trước hết, xem từng tuyến và ghép những gì mình quan sát được.'],
-      ['Duyên', 'Nhưng Cầu treo 200m đi nhanh nhất để về làng với mẹ mà! Em muốn qua cầu treo!']
+      ['Duyên', 'Cầu treo chỉ cách 200 mét. Mình đi lối gần nhất nhé?'],
+      ['Thảo', 'Mình xem từng lối trước. Điều kiện hôm nay sẽ giúp cả nhóm chọn đường.']
     ],
     hill: [
       ['Duyên', 'Đường này không ngập, lại đi lên cao. Có khi tốt đấy.'],
@@ -82,7 +79,7 @@
   }
 
   function syncControls() {
-    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden);
+    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden || !$('dialogue').hidden);
     const mc = window.MobileControls;
     if (!mc || !mc.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
@@ -95,7 +92,7 @@
   function objective() {
     if (s.complete) return 'Cả nhóm đã lên đường cao. Chương 02 hoàn thành.';
     if (!s.solved.includes(s.scene) && window.Chapter02Puzzles.puzzles[s.scene]) {
-      return 'Giải câu đố khu vực: ' + window.Chapter02Puzzles.puzzles[s.scene].title + '. Quan sát manh mối trước khi mở đường.';
+      return window.Chapter02Puzzles.puzzles[s.scene].title + ' để mở đường.';
     }
     if (s.crossed) return 'Theo đường cao lên điểm tập kết. Liên lạc với Minh Anh.';
     if (s.scene === 'concrete') return 'Kiểm tra đủ ba điểm ở bờ gần. Qua cầu khi bác Mạnh xác nhận và các tuyến đã được đánh giá.';
@@ -113,7 +110,8 @@
     AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter02/' + D.scenes[id].art + '.webp')));
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
-    $('progress').textContent = `${s.solved.length}/8 câu đố · ${s.clues.filter(id => id !== 'highroad-marker').length}/13 dấu hiệu`;
+    const core = Object.values(D.coreClues).flat();
+    $('progress').textContent = `${s.solved.length}/8 nhiệm vụ · ${core.filter(id => s.clues.includes(id)).length}/${core.length} dấu hiệu chính`;
     $('spots').replaceChildren();
 
     const sceneSpots = scene.spots.slice();
@@ -138,12 +136,20 @@
       });
     }
 
+    const pendingClue = D.coreClues[s.scene]?.find(id => !s.clues.includes(id));
+    const needsGuide = s.scene === 'north' && !s.manh;
+    const nextAction = sceneSpots.find(p => p.puzzle === s.scene && !s.solved.includes(s.scene))
+      || sceneSpots.find(p => p.type === 'decision' && !s.judged.includes(s.scene))
+      || sceneSpots.find(p => p.type === 'finale' || p.type === 'cross' || (p.to && !p.id.startsWith('back-')));
+    const primaryId = pendingClue || (needsGuide ? 'manh' : nextAction?.id);
     for (const p of sceneSpots) {
       const button = document.createElement('button'), isArrow = p.type === 'exit' || p.type === 'cross';
       button.className = 'spot ' + (isArrow ? 'route-arrow ' : '') + (s.clues.includes(p.id) || s.solved.includes(p.puzzle) ? 'seen' : '');
       button.style.left = p.x + '%';
       button.style.top = p.y + '%';
       button.dataset.spot = p.id;
+      button.dataset.actionKind = p.type;
+      if (p.id === primaryId) button.dataset.primary = 'true';
       if (isArrow) {
         const destination = D.scenes[p.to].name, puzzle = D.travelPuzzle(s.scene, p.to);
         button.setAttribute('aria-label', 'Đi tới ' + destination);
@@ -274,7 +280,8 @@
   }
 
   const clampX = x => {
-    const margin = Math.max(12, Math.min(25, 9500 / $('stage').clientWidth));
+    const scene = window.MobileViewport?.sceneArea($('stage')) || $('stage');
+    const margin = Math.max(12, Math.min(25, 9500 / scene.clientWidth));
     const zone = D.scenes[s.scene].walk || { min: margin, max: 100 - margin };
     return Math.max(Math.max(margin, zone.min), Math.min(Math.min(100 - margin, zone.max), x));
   };
@@ -335,8 +342,9 @@
         return;
       }
       if (!D.canCross(s)) {
-        const missing = Object.entries(D.required).filter(([, ids]) => ids.some(id => !s.clues.includes(id))).map(([r]) => D.scenes[r].name);
-        speak([['Thảo', 'Chưa vội qua. ' + (missing.length ? 'Còn dấu hiệu chưa quan sát ở: ' + missing.join('; ') + '.' : 'Hãy đánh giá hai tuyến A, B và trao đổi với bác Mạnh trước.')]]);
+        const missing = routeChecklist();
+        panel('Còn việc trước khi qua cầu', `<ul class="route-checklist">${missing.map(item => `<li>${item}</li>`).join('')}</ul><div class="buttons"><button id="check-routes" class="primary">Mở bản đồ</button></div>`);
+        $('check-routes').onclick = showMap;
         return;
       }
       speak([['Mạnh', 'Tôi đi đầu, sau đó cô Thảo, hai em đi sát nhau. Đi đều, không chạy và không đứng lại trên cầu.']], () => crossing());
@@ -348,7 +356,7 @@
   }
 
   function panel(title, html, closable = true) {
-    modalReturn = document.activeElement;
+    if ($('modal').hidden) modalReturn = document.activeElement;
     held.clear();
     target = null;
     $('panel').innerHTML = `<div class="panel-top"><small>CHƯƠNG 02 · BA CON ĐƯỜNG</small>${closable ? '<button id="close-panel" aria-label="Đóng bảng">Đóng ×</button>' : ''}</div><h2>${title}</h2>${html}`;
@@ -384,12 +392,29 @@
       return;
     }
     let chosen = [];
-    const content = puzzle.kind === 'sequence'
+    let currentRow = 0;
+    const matches = {};
+    const sequence = puzzle.kind === 'sequence';
+    const content = sequence
       ? '<p class="puzzle-instruction">Chọn các thẻ theo thứ tự đúng. Cần ' + puzzle.answer.length + ' thẻ.</p><ol id="puzzle-slots" class="puzzle-slots"></ol><div class="puzzle-cards">' + puzzle.options.map(([key, label]) => '<button data-card="' + key + '">' + label + '</button>').join('') + '</div>'
-      : puzzle.rows.map(([key, label]) => '<label class="match-row"><span>' + label + '</span><select data-match="' + key + '"><option value="">Chọn lời giải…</option>' + puzzle.options.map(([value, text]) => '<option value="' + value + '">' + text + '</option>').join('') + '</select></label>').join('');
+      : `<div id="match-rows" class="match-controls" role="group" aria-label="Các mục cần ghép">${puzzle.rows.map(([key], index) => `<button type="button" data-match-row="${key}">${index + 1}</button>`).join('')}</div><h3 id="match-question" aria-live="polite"></h3><div id="match-options" class="match-options" role="group" aria-labelledby="match-question">${puzzle.options.map(([key, label]) => `<button type="button" data-match-option="${key}">${label}</button>`).join('')}</div>`;
     panel(puzzle.title, '<small>CÂU ĐỐ KHU VỰC · ' + D.scenes[id].name + '</small><p>' + puzzle.intro + '</p>' + content + '<p id="puzzle-feedback" role="status"></p><div class="buttons"><button id="puzzle-submit" class="primary">Xác nhận lời giải</button><button id="puzzle-reset">Làm lại</button><button id="puzzle-hint">Gợi ý</button></div>');
     const refresh = () => {
-      if (puzzle.kind !== 'sequence') return;
+      if (!sequence) {
+        const [key, label] = puzzle.rows[currentRow];
+        $('match-question').textContent = `${currentRow + 1}/${puzzle.rows.length} · ${label}`;
+        document.querySelectorAll('[data-match-row]').forEach((button, index) => {
+          const [rowKey, rowLabel] = puzzle.rows[index];
+          const selected = matches[rowKey];
+          button.textContent = selected ? `${index + 1} ✓` : String(index + 1);
+          button.setAttribute('aria-label', `${rowLabel}${selected ? ' · Đã chọn' : ''}`);
+          button.setAttribute('aria-pressed', String(index === currentRow));
+        });
+        document.querySelectorAll('[data-match-option]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.matchOption === matches[key]));
+        });
+        return;
+      }
       $('puzzle-slots').replaceChildren();
       for (let i = 0; i < puzzle.answer.length; i++) {
         const item = document.createElement('li');
@@ -406,21 +431,33 @@
       $('puzzle-feedback').textContent = '';
       refresh();
     });
-    document.querySelectorAll('[data-match]').forEach(select => select.onchange = () => {
+    document.querySelectorAll('[data-match-row]').forEach((button, index) => button.onclick = () => {
+      currentRow = index;
       $('puzzle-feedback').textContent = '';
-      select.title = select.selectedOptions[0].textContent;
+      refresh();
+    });
+    document.querySelectorAll('[data-match-option]').forEach(button => button.onclick = () => {
+      const [key] = puzzle.rows[currentRow];
+      matches[key] = button.dataset.matchOption;
+      const next = puzzle.rows.findIndex(([row]) => !matches[row]);
+      if (next !== -1) currentRow = next;
+      $('puzzle-feedback').textContent = '';
+      refresh();
     });
     $('puzzle-reset').onclick = () => {
       chosen = [];
-      document.querySelectorAll('[data-match]').forEach(select => select.value = '');
+      for (const key of Object.keys(matches)) delete matches[key];
+      currentRow = 0;
       $('puzzle-feedback').textContent = '';
       refresh();
     };
     $('puzzle-hint').onclick = () => $('puzzle-feedback').textContent = puzzle.hint;
     $('puzzle-submit').onclick = () => {
-      const answer = puzzle.kind === 'sequence'
-        ? chosen
-        : Object.fromEntries([...document.querySelectorAll('[data-match]')].map(select => [select.dataset.match, select.value]));
+      const answer = sequence ? chosen : matches;
+      if (sequence ? chosen.length !== puzzle.answer.length : Object.keys(matches).length !== puzzle.rows.length) {
+        $('puzzle-feedback').textContent = sequence ? 'Hãy chọn đủ thẻ rồi xác nhận.' : 'Hãy ghép mỗi mục với một lựa chọn trước khi xác nhận.';
+        return;
+      }
       if (!window.Chapter02Puzzles.correct(id, answer)) {
         $('puzzle-feedback').textContent = 'Chưa khớp với các chỉ dẫn. Hãy đối chiếu lại hoặc xem gợi ý; không mất tiến trình.';
         audio.play('wrong');
@@ -439,9 +476,9 @@
   }
 
   function judge(route) {
-    const ids = D.required[route];
-    if (!ids.every(c => s.clues.includes(c))) {
-      speak([['Thảo', 'Chưa đủ thông tin. Hãy quan sát tất cả dấu hiệu được đánh dấu ở khu vực này trước khi quyết định.']]);
+    const missing = missingClues(route);
+    if (missing.length) {
+      speak([['Thảo', 'Hãy quan sát thêm: ' + missing.join(', ') + '.']]);
       return;
     }
     const isHill = route === 'hill';
@@ -464,7 +501,7 @@
 
   function reason(route) {
     const isHill = route === 'hill';
-    panel('Điều gì quyết định lựa chọn?', `<p>${isHill ? 'Vì sao nên tránh đường chân đồi?' : 'Vì sao mặt cầu khô vẫn chưa đủ để đi qua?'}</p><button class="option" data-answer="0">${isHill ? 'Vì đường này không có cầu.' : 'Vì mọi cây cầu treo đều nguy hiểm.'}</button><button class="option" data-answer="1">${isHill ? 'Vì cây nghiêng, đất nứt, nước rỉ và đá rơi xuất hiện cùng nhau.' : 'Vì nước xiết, vật trôi và mực nước cao đang tác động vào cầu.'}</button><button class="option" data-answer="2">${isHill ? 'Vì đi lên cao luôn nguy hiểm.' : 'Vì đường này ngắn nhất.'}</button><p id="feedback" role="status"></p>`);
+    panel('Điều gì quyết định lựa chọn?', `<p>${isHill ? 'Vì sao nên tránh đường chân đồi?' : 'Vì sao mặt cầu khô vẫn chưa đủ để đi qua?'}</p><button class="option" data-answer="0">${isHill ? 'Vì đường này không có cầu.' : 'Vì mọi cây cầu treo đều nguy hiểm.'}</button><button class="option" data-answer="1">${isHill ? 'Vì có vết nứt mới và nước đục rỉ ra từ sườn đất.' : 'Vì nước chảy xiết và thân cây trôi va vào kết cấu cầu.'}</button><button class="option" data-answer="2">${isHill ? 'Vì đi lên cao luôn nguy hiểm.' : 'Vì đường này ngắn nhất.'}</button><p id="feedback" role="status"></p>`);
     document.querySelectorAll('[data-answer]').forEach(b => b.onclick = () => {
       if (b.dataset.answer !== '1') {
         $('feedback').textContent = 'Hãy ghép các dấu hiệu về điều kiện hiện tại, thay vì kết luận chỉ từ địa hình hoặc loại cầu.';
@@ -813,8 +850,29 @@
     return '<div class="diagram-scroll"><svg class="route-diagram" viewBox="0 0 740 285" role="img" aria-label="Bản đồ tám khu vực nối hai chiều, vị trí hiện tại được tô vàng">' + paths + dots + '</svg></div>';
   }
 
+  function missingClues(route) {
+    return D.scenes[route].spots.filter(spot => D.coreClues[route].includes(spot.id) && !s.clues.includes(spot.id)).map(spot => spot.label);
+  }
+
+  function routeChecklist() {
+    const items = [];
+    for (const route of Object.keys(D.coreClues)) {
+      const missing = missingClues(route);
+      if (missing.length) items.push(`${D.scenes[route].name} · ${missing.join(', ')}`);
+      else if (['hill', 'suspension'].includes(route) && !s.judged.includes(route)) items.push(`Đánh giá ${D.scenes[route].name}`);
+    }
+    if (!s.manh) items.push('Trao đổi với bác Mạnh ở đường phía Bắc');
+    if (!s.solved.includes('concrete')) items.push('Sắp đội hình ở đầu cầu Bắc');
+    return items;
+  }
+
   function showMap() {
-    panel('Ba đường. Một hành trình.', `<p>Khám phá ba tuyến từ ngã ba. Có thể quay lại giữa các khu vực đã nối; dấu hiệu quan sát luôn được giữ.</p>${routeGraph()}<div class="connection">Cổng trường ↔ Ngã ba ↔ A / B / C</div><div class="connection">Đường Bắc ↔ Cầu Bắc ↔ Đường cao ↔ Điểm tập kết</div><div class="route-grid">${['hill', 'suspension', 'north'].map((r, i) => `<div class="route-card"><b>${'ABC'[i]}</b><h3>${D.scenes[r].name.slice(4)}</h3><small>${[450, 200, 650][i]} m tới điểm tập kết</small><p>${s.judged.includes(r) ? 'Đã đánh giá: tránh tuyến này.' : s.visited.includes(r) ? 'Đã tới · ' + D.required[r].filter(c => s.clues.includes(c)).length + '/' + D.required[r].length + ' dấu hiệu.' : 'Chưa khảo sát.'}</p></div>`).join('')}</div><h3>Bạn đang ở: ${D.scenes[s.scene].name}</h3><div class="map-end">${D.scenes[s.scene].links.map(to => `<button data-go="${to}" >${D.scenes[to].name} →</button>`).join('')}</div><p><small>Chọn mũi tên để đi tới. Nếu đường chưa mở, câu đố của khu vực sẽ xuất hiện. Đường quay lại luôn thông.</small></p>`);
+    const checklist = routeChecklist();
+    panel('So sánh ba tuyến', `<p>Đang ở <strong>${D.scenes[s.scene].name}</strong>. Chọn nơi muốn khảo sát tiếp.</p><div class="map-end">${D.scenes[s.scene].links.map(to => `<button data-go="${to}">${D.scenes[to].name} →</button>`).join('')}</div><div class="route-grid">${['hill', 'suspension', 'north'].map((route, index) => {
+      const missing = missingClues(route);
+      const status = s.judged.includes(route) ? 'Đã đánh giá · tránh tuyến này' : missing.length ? `Cần xem ${missing.length} dấu hiệu chính` : route === 'north' ? 'Đã xem các dấu hiệu chính' : 'Sẵn sàng đánh giá tuyến';
+      return `<div class="route-card"><h3>${D.scenes[route].name}</h3><small>${[450, 200, 650][index]} m</small><p>${status}</p></div>`;
+    }).join('')}</div>${checklist.length ? `<details><summary>Việc còn thiếu trước khi qua cầu</summary><ul class="route-checklist">${checklist.map(item => `<li>${item}</li>`).join('')}</ul></details>` : '<p>Cả nhóm đã kiểm tra xong điều kiện qua Cầu Bắc.</p>'}<details><summary>Sơ đồ toàn tuyến</summary>${routeGraph()}</details>`);
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       closePanel();
       const p = D.scenes[s.scene].spots.find(p => p.to === b.dataset.go);
@@ -1131,7 +1189,9 @@
 
   $('stage').onclick = e => {
     if (!free() || e.target.closest('button')) return;
-    const rect = $('stage').getBoundingClientRect();
+    const scene = window.MobileViewport?.sceneArea($('stage')) || $('stage');
+    if (!scene.contains(e.target)) return;
+    const rect = scene.getBoundingClientRect();
     const y = (e.clientY - rect.top) / rect.height * 100;
     if (y >= 74) target = { x: clampX((e.clientX - rect.left) / rect.width * 100), y: Math.max(76, Math.min(91, y)) };
   };
@@ -1150,6 +1210,7 @@
       return;
     }
     if ((e.target.matches('select') || e.target.matches('textarea') || e.target.matches('input')) && !$('modal').hidden && e.key !== 'Escape') return;
+    if (e.key === ' ' && e.target.matches('.chapter-actions button, #next')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
     if (k === 'Escape') {
@@ -1212,11 +1273,11 @@
   const canvas = $('rain'), ctx = canvas.getContext('2d');
   let drops = [];
   function resize() {
-    canvas.width = $('stage').clientWidth;
-    canvas.height = $('stage').clientHeight;
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
     drops = Array.from({ length: 90 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, v: 450 + Math.random() * 250 }));
   }
-  new ResizeObserver(resize).observe($('stage'));
+  new ResizeObserver(resize).observe(canvas);
   resize();
 
   function frame(now) {

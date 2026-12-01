@@ -30,16 +30,12 @@ test('Task 7: 3 ảnh nền đỉnh đồi, trạm chỉ huy, hội trường t�
   }
 });
 
-test('Task 7: chapter05.js có mini-sequence WASD dẫn đoàn 5 người bước qua cổng an toàn', () => {
+test('Chương 5 có một lượt điểm danh cả nhóm và mở cổng cho tiến trình cũ', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter05.js'), 'utf8');
-  assert.ok(
-    js.includes('startSummitGateMarch') || js.includes('gate-minigame') || js.includes('marchThroughGate') || js.includes('gateMarch'),
-    'Phải có hàm mini-sequence dẫn đoàn qua cổng an toàn'
-  );
-  assert.ok(
-    js.includes('Cô Thảo') && js.includes('Bác Mạnh') && js.includes('Duyên') && js.includes('Minh'),
-    'Phải có đầy đủ 5 thành viên trong đội hình qua cổng an toàn'
-  );
+  const data = require('../web/js/chapter05-data.js');
+  assert.match(js, /\$\('attendance-five'\).onclick/);
+  assert.equal(data.scenes.summit_gate.spots.filter(spot => spot.type === 'gate_march').length, 1);
+  assert.equal(data.canTravel(data.restore({ ...data.initial(), solved: ['gate_march'] }), 'command_post'), true);
 });
 
 test('Task 7: chapter05.js tích hợp AI Incident Dispatch biên tập bức điện cứu hộ gửi Huyện', () => {
@@ -49,13 +45,13 @@ test('Task 7: chapter05.js tích hợp AI Incident Dispatch biên tập bức đ
   assert.ok(js.includes('dispatchCode') && js.includes('reportText'), 'Phải hiển thị mã dispatchCode và nội dung bức điện reportText');
 });
 
-test('Task 7: chapter05.js tích hợp Medical Triage Solver phản biện 3 ca khủng hoảng y tế sau bão', () => {
+test('Chương 5 có ba tình huống báo người lớn trong phần luyện thêm', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter05.js'), 'utf8');
-  assert.ok(js.includes('/api/medical/triage-solver'), 'Phải gọi API /api/medical/triage-solver');
-  assert.ok(js.includes('hypothermia'), 'Phải xử lý ca hạ thân nhiệt hypothermia');
-  assert.ok(js.includes('laceration') || js.includes('wound'), 'Phải xử lý ca vết rách dính bùn laceration/wound');
-  assert.ok(js.includes('co_hazard') || js.includes('stove'), 'Phải xử lý ca ngạt khí độc than củi co_hazard/stove');
-  assert.ok(js.includes('critique') || js.includes('approved'), 'Phải hiển thị phản biện y tế chuẩn Chữ Thập Đỏ');
+  assert.match(js, /hypothermia/);
+  assert.match(js, /laceration/);
+  assert.match(js, /co_hazard/);
+  assert.match(js, /\$\('help-report'\).onclick/);
+  assert.doesNotMatch(js, /\/api\/medical\/triage-solver/);
 });
 
 test('Task 7: chapter05.js có Khảo Hạch Tốt Nghiệp và khắc lời khen cá nhân hóa lên Chứng Nhận', () => {

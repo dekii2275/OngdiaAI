@@ -25,8 +25,8 @@
   <script defer src="js/radio-ai.js"></script>
   <script defer src="js/chapter03-data.js"></script>
   <script defer src="js/chapter03-puzzles.js"></script>
-    <script defer src="js/offline-fallback.js"></script>
-<script defer src="js/chapter03.js"></script>
+  <script defer src="js/offline-fallback.js"></script>
+  <script defer src="js/chapter03.js"></script>
 </head>
 <body>
 <main class="shell">
@@ -40,7 +40,7 @@
     </a>
     <span class="chapter">CHƯƠNG 03 <i>/</i> VẾT NỨT SƯỜN ĐỒI</span>
     <div class="header-controls">
-      <button id="btn-radio" class="hud-radio-btn" title="Mở bộ đàm liên lạc cứu hộ (Phím R)">
+      <button id="btn-radio" class="hud-radio-btn" aria-label="Mở bộ đàm" title="Mở bộ đàm (phím R)">
         <span class="radio-led-indicator"></span><span class="ico" aria-hidden="true">📻</span><span class="label">BỘ ĐÀM AI <kbd>R</kbd></span>
       </button>
       <button id="sound" aria-label="Âm thanh" title="Âm thanh"><span class="ico" aria-hidden="true">🔊</span><span class="label">Âm thanh: tắt</span></button>
@@ -79,13 +79,11 @@
       <h1>Vết nứt<br><em>sườn đồi</em></h1>
       <div class="rule"></div>
       <p>
-        Sau tiếng nổ ầm từ thung lũng, con đường men sườn đồi xuất hiện những vết nứt toác.<br>
-        Quan sát kỹ các dấu hiệu sạt trượt địa chất, liên lạc Bộ đàm AI và tìm đường vòng an toàn.
+        Có tiếng đá lăn trên đường qua sườn đồi. Cô Thảo dừng cả nhóm để gọi bác Minh Anh.
       </p>
       <button id="start" class="primary">Tiến lên sườn đồi <span>→</span></button>
       <p id="journey-summary" class="journey-summary" hidden></p>
       <a href="chapter02.html">← Trở về Chương 02</a>
-      <small class="intro-foot">QUAN SÁT VẾT NỨT · ĐÁNH GIÁ NGUY CƠ · LIÊN LẠC BỘ ĐÀM</small>
     </div>
 
     <section id="dialogue" hidden aria-label="Hội thoại">
@@ -99,7 +97,7 @@
   </section>
 
   <footer>
-    <span class="help"><kbd>WASD / Phím mũi tên</kbd> di chuyển · <kbd>E / Click</kbd> tương tác · <kbd>R</kbd> Bộ đàm cứu hộ</span>
+    <span class="help"><kbd>← / →</kbd> di chuyển · <kbd>E</kbd> tương tác · <kbd>R</kbd> mở bộ đàm</span>
     <nav>
       <button id="btn-radio-footer" class="hud-radio-btn">Bộ đàm AI <kbd>R</kbd></button>
       <button id="journal">Sổ tay <kbd>J</kbd></button>

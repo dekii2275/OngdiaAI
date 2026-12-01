@@ -46,6 +46,18 @@ test('leaving at one unit is a positive safety ending and can finish without bea
   assert.equal(s.Scene1Completed, true); assert.equal(s.phase, 'complete');
   assert.equal(restore(s).EvacuatedWithoutBear, true);
 });
+test('the first safety choice proceeds directly to the teacher without testing the locker', () => {
+  const choice = step(fresh(), { type: 'PHASE', phase: 'choice' });
+  const s = step(choice, { type: 'INITIAL_CHOICE', leave: true });
+  assert.equal(s.phase, 'teacher');
+  assert.equal(s.dialogue.id, 'teacher-leave');
+  assert.equal(s.PrioritizedLeaving, true);
+  assert.equal(s.EvacuatedWithoutBear, true);
+  assert.equal(s.SafeTime, 3);
+  assert.equal(s.LockerAttempt, 0);
+  assert.ok(achievements(s).includes('An toàn trước tiên'));
+  assert.equal(submit(s, ['↑', '→', '↑', '→']).LockerOpened, false);
+});
 test('short entries do not spend time, early guesses lose achievement, and no elapsed countdown exists', () => {
   let s = puzzle(); s = step(s, { type: 'DIRECTION', value: '↑' }); s = step(s, { type: 'SUBMIT' });
   assert.equal(s.LockerAttempt, 0); assert.equal(s.SafeTime, 3);

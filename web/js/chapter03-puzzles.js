@@ -3,55 +3,68 @@
 
   const puzzles = {
     ridge_entry: {
-      title: 'Khởi động bộ đàm & Kiểm tra liên lạc',
+      title: 'Gọi bộ đàm cho bác Minh Anh',
       kind: 'sequence',
-      intro: 'Trước khi tiến sâu vào sườn đồi dốc đá, Bác Mạnh và Cô Thảo cần xác lập liên lạc vô tuyến với Trưởng làng Minh Anh.',
-      hint: 'Bật nguồn bộ đàm → Xoay nút chọn tần số 142.5 MHz → Báo cáo quân số 4 người.',
+      intro: 'Chạm vào các thẻ theo thứ tự để báo tin cho trưởng làng.',
+      hint: 'Bộ đàm cần có điện trước. Chỉ báo tin khi đã vào đúng kênh.',
+      feedback: 'Cả nhóm đã liên lạc được với bác Minh Anh.',
       options: [
-        ['report', 'Báo cáo quân số 4 người an toàn'],
-        ['power', 'Bật nguồn bộ đàm cứu hộ'],
-        ['freq', 'Xoay nút chọn tần số chỉ huy 142.5 MHz']
+        ['report', 'Báo tin về cả nhóm'],
+        ['power', 'Bật bộ đàm'],
+        ['freq', 'Chọn kênh của trưởng làng']
       ],
       answer: ['power', 'freq', 'report']
     },
     crack_zone: {
-      title: 'Nhận diện tam giác cảnh báo sạt lở',
-      kind: 'matching',
-      intro: 'Quan sát các dấu hiệu bất thường trên taluy dương và đối chiếu mức độ nguy hiểm.',
-      hint: 'Vết nứt vòng cung báo hiệu trượt chính; Cây nghiêng bật rễ là đất trôi; Nước đùn sủi tăm là áp lực nước lỗ rỗng cực đại.',
-      rows: [
-        ['crack', 'Vết nứt hình vòng cung dài 10m'],
-        ['tree', 'Bụi tre nghiêng bật rễ'],
-        ['mud', 'Nước đục sủi tăm đùn từ vách đất']
+      title: 'Nhìn kỹ sườn đồi',
+      kind: 'observation',
+      intro: 'Mở từng ảnh để xem những gì nhóm vừa phát hiện.',
+      hint: 'Đất, cây và nước quanh sườn đồi đều có thay đổi. Dù đường chưa bị chắn, em vẫn có thể báo điều mình thấy.',
+      cues: [
+        { id: 'crack_depth', image: 'cue_crack', label: 'Đất nứt', detail: 'Một vết nứt cắt ngang mặt đất.' },
+        { id: 'tilted_bamboo', image: 'cue_tree', label: 'Cây nghiêng', detail: 'Một cây nghiêng hẳn về phía thấp, rễ lộ ra.' },
+        { id: 'mud_seep', image: 'cue_stream', label: 'Nước đục', detail: 'Nước kéo theo bùn đất chảy xuống dốc.' }
       ],
+      question: 'Em sẽ nói gì với cô Thảo?',
       options: [
-        ['hydro', 'Áp lực nước lỗ rỗng vượt ngưỡng, đất sắp hóa bùn nhão'],
-        ['root', 'Tầng đất mặt đang bị trôi tuột khỏi tầng đá gốc'],
-        ['geo', 'Vết nứt trượt chính báo hiệu nguy cơ sạt lở cấp tốc']
+        ['wait', 'Đường vẫn còn trống. Mình đi tiếp thôi cô.'],
+        ['report', 'Cô ơi, đất nứt, cây nghiêng và nước đục. Cô báo bác Minh Anh nhé.'],
+        ['closer', 'Mình lại gần vết nứt để nhìn rõ hơn nhé cô.']
       ],
-      answer: { crack: 'geo', tree: 'root', mud: 'hydro' }
+      answer: 'report',
+      feedback: 'Em đã báo rõ dấu hiệu. Cô Thảo giữ cả nhóm cách xa sườn dốc và gọi bác Minh Anh.',
+      retry: {
+        wait: 'Đường còn trống nhưng sườn đồi đã có dấu hiệu bất thường. Điều gì cần báo cho cô?',
+        closer: 'Em đã nhìn thấy vết nứt từ xa. Hãy thử chọn cách báo cho cô mà cả nhóm vẫn giữ khoảng cách.'
+      }
     },
     mudflow_bend: {
-      title: 'Quy tắc an toàn qua khúc cua tràn bùn',
-      kind: 'sequence',
-      intro: 'Khúc cua ngập nước đục cuộn xoáy và miệng cống bị nghẽn. Hãy sắp xếp nguyên tắc vượt cua an toàn.',
-      hint: 'Dùng cành cây thăm dò độ sâu → Xác nhận nước dưới đầu gối → Bước nhanh theo gờ đá cứng.',
+      title: 'Nước đã tràn qua đường',
+      kind: 'choice',
+      intro: 'Cả nhóm dừng trước dòng nước đục. Em đề nghị cả nhóm làm gì?',
+      hint: 'Nhìn mặt nước thôi chưa biết được phía dưới có gì. Cô Thảo có thể hỏi người phụ trách về một tuyến khác.',
       options: [
-        ['probe', 'Dùng cành cây cứng thăm dò độ sâu bùn nước'],
-        ['step', 'Bước nhanh qua theo gờ đá cứng lộ thiên'],
-        ['avoid', 'Xác định dòng nước dưới đầu gối mới được bước']
+        ['cross', 'Thử bước vào chỗ nước có vẻ nông.'],
+        ['detour', 'Ở cùng cô, tránh nước tràn và chờ chỉ đường khác.'],
+        ['split', 'Tách khỏi nhóm để tự đi tìm lối.']
       ],
-      answer: ['probe', 'avoid', 'step']
+      answer: 'detour',
+      feedback: 'Cô Thảo gọi bác Minh Anh. Bác chỉ cho cả nhóm một lối vòng đã được kiểm tra.',
+      retry: {
+        cross: 'Nước đục che mặt đường. Cả nhóm cần tránh đoạn này và chờ người lớn hướng dẫn.',
+        split: 'Tách nhóm làm cô khó biết em đang ở đâu. Tìm một cách để cả nhóm ở cùng nhau.'
+      }
     },
     boulder_pass: {
-      title: 'Quyết định chọn lối vòng an toàn',
+      title: 'Tìm đường vòng qua hẻm đá',
       kind: 'sequence',
-      intro: 'Tảng đá lớn chắn lối chính. Nhóm cần đưa ra quyết định di chuyển theo chỉ đạo của Bác Minh Anh.',
-      hint: 'Dừng lại quan sát đỉnh dốc → Không trèo mạo hiểm lên khối đá trơn → Men theo sống đá gốc cao hơn 15m.',
+      intro: 'Đá chắn lối chính. Xếp các việc cả nhóm cần làm.',
+      hint: 'Trước khi đi theo lối khác, cả nhóm cần dừng lại và tránh chỗ đá vừa lở.',
+      feedback: 'Cả nhóm đi theo lối vòng do bác Minh Anh chỉ.',
       options: [
-        ['observe', 'Dừng lại quan sát đỉnh dốc xem còn đá lăn không'],
+        ['ridge_path', 'Theo cô vào lối vòng đã được kiểm tra'],
+        ['observe', 'Dừng nhóm ở xa chỗ đá vừa rơi'],
         ['refuse', 'Không trèo mạo hiểm lên khối đá trơn trượt'],
-        ['ridge_path', 'Men theo sống đá gốc cao hơn 15m để vòng qua']
       ],
       answer: ['observe', 'refuse', 'ridge_path']
     }
@@ -67,10 +80,7 @@
         input.every((v, i) => v === puzzle.answer[i])
       );
     }
-    return (
-      input &&
-      puzzle.rows.every(([row]) => input[row] === puzzle.answer[row])
-    );
+    return input === puzzle.answer;
   }
 
   const data = { puzzles, correct };

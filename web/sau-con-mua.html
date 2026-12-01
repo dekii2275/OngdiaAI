@@ -20,12 +20,12 @@
     <header id="top-bar">
       <div class="mission-info">
         <span class="badge">Phân đoạn 01</span>
-        <h1 class="mission-title">Sau Cơn Mưa · Trường Tiểu Học Vùng Cao</h1>
+        <h1 class="mission-title">Sau Cơn Mưa<span class="mission-subtitle"> · Trường Tiểu Học Vùng Cao</span></h1>
       </div>
       <div class="header-controls">
-        <button id="btn-sound" class="control-btn" title="Bật/Tắt âm thanh">🔊 Âm thanh: Bật</button>
-        <button id="btn-repeat-speech" class="control-btn" title="Đọc lại lời thoại">🔁 Đọc lại</button>
-        <button id="btn-teacher-help" class="control-btn help-btn" title="Cô ơi giúp em">🙋 Cô ơi, giúp em!</button>
+        <button id="btn-sound" class="control-btn" aria-label="Âm thanh" aria-pressed="true" title="Bật/Tắt âm thanh"><span id="sound-icon" aria-hidden="true">🔊</span> <span id="sound-label" class="control-label">Âm thanh: Bật</span></button>
+        <button id="btn-repeat-speech" class="control-btn" aria-label="Đọc lại lời thoại" title="Đọc lại lời thoại"><span aria-hidden="true">🔁</span> <span class="control-label">Đọc lại</span></button>
+        <button id="btn-teacher-help" class="control-btn help-btn" aria-label="Cô ơi, giúp em!" title="Cô ơi giúp em"><span aria-hidden="true">🙋</span> Trợ giúp</button>
       </div>
     </header>
 
@@ -61,18 +61,18 @@
 
         <!-- Hotspots Layer -->
         <div id="hotspots-layer">
-          <div id="hotspot-crack" class="cue-hotspot" style="left: 77%; top: 43%;" title="Quan sát vết nứt đất">
-            <span class="hotspot-pin">🔍</span>
+          <button type="button" id="hotspot-crack" class="cue-hotspot" style="left: 77%; top: 43%;" title="Quan sát vết nứt đất">
+            <span class="hotspot-pin" aria-hidden="true">1</span>
             <span class="hotspot-label">Vết nứt đất</span>
-          </div>
-          <div id="hotspot-tree" class="cue-hotspot" style="left: 85%; top: 28%;" title="Quan sát cây nghiêng">
-            <span class="hotspot-pin">🔍</span>
+          </button>
+          <button type="button" id="hotspot-tree" class="cue-hotspot" style="left: 85%; top: 28%;" title="Quan sát cây nghiêng">
+            <span class="hotspot-pin" aria-hidden="true">2</span>
             <span class="hotspot-label">Cây nghiêng</span>
-          </div>
-          <div id="hotspot-stream" class="cue-hotspot" style="left: 90%; top: 58%;" title="Quan sát nước suối">
-            <span class="hotspot-pin">🔍</span>
+          </button>
+          <button type="button" id="hotspot-stream" class="cue-hotspot" style="left: 90%; top: 58%;" title="Quan sát nước suối">
+            <span class="hotspot-pin" aria-hidden="true">3</span>
             <span class="hotspot-label">Nước suối đỏ đục</span>
-          </div>
+          </button>
         </div>
 
         <!-- Characters Layer -->
@@ -89,10 +89,16 @@
         </div>
       </div>
 
+      <nav id="observation-list" aria-label="Dấu hiệu có thể quan sát">
+        <button type="button" data-cue-for="hotspot-crack"><span aria-hidden="true">1</span> Vết nứt</button>
+        <button type="button" data-cue-for="hotspot-tree"><span aria-hidden="true">2</span> Cây nghiêng</button>
+        <button type="button" data-cue-for="hotspot-stream"><span aria-hidden="true">3</span> Nước đục</button>
+      </nav>
+
       <!-- Dialogue Box -->
       <section id="dialogue-box">
         <div class="dialogue-avatar-wrap">
-          <img id="speaker-avatar" src="assets/sau-con-mua/portraits/teacher_neutral.webp" alt="Chân dung nhân vật" class="speaker-avatar-img">
+          <img id="speaker-avatar" src="assets/sau-con-mua/characters/teacher.webp" alt="" class="speaker-avatar-img">
         </div>
         <div class="dialogue-content">
           <div class="speaker-tag" id="speaker-name">Cô Hương</div>

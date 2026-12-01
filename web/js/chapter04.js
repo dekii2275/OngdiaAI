@@ -27,40 +27,25 @@
 
   const sceneIntros = {
     village_outskirts: [
-      ['Bác Mạnh', 'Xóm đồi phía dưới bị bùn lấp ngõ rồi. Mọi người chú ý chân, dò từng bước!'],
-      ['Bạn', 'Có tiếng khóc ở trạm sơ tán xóm... Là bạn Minh lớp 7!'],
-      ['Cô Thảo', 'Chúng ta phải nhanh chóng tiếp cận trạm sơ tán kiểm tra tình hình!']
+      ['Cô Thảo', 'Bùn đã lấp ngõ. Đợi bác Mạnh chỉ lối tới trạm sơ tán nhé.']
     ],
     isolation_post: [
-      ['Bạn Minh', 'Bức tranh vẽ mẹ của mình vẫn để ở ngăn bàn trường... Mình muốn quay lại lấy...'],
-      ['Cô Thảo', 'Minh ơi! Nước lũ đã chia cắt đường về trường rồi, tuyệt đối không được quay lại!'],
-      ['Duyên', 'Tính mạng của bạn là quan trọng nhất! Hãy nói chuyện với Minh để bạn hiểu ra!']
+      ['Minh', 'Mình muốn quay lại lấy bức tranh vẽ tặng mẹ.']
     ],
     bamboo_bridge: [
-      ['Bác Mạnh', 'Cầu tre dân sinh tạm thời bắc qua suối lũ dữ. Tôi thấy mối buộc và thân tre có dấu hiệu chao đảo.'],
-      ['Cô Thảo', 'Chúng ta cần AI Giám định hiện trường và lập phác đồ vượt cầu trước khi bước!'],
-      ['Bạn Minh', 'Dòng nước xoáy cuộn dưới chân ghê quá... Em sẽ theo sát chỉ dẫn của anh chị và cô Thảo!']
+      ['Bác Mạnh', 'Dừng ở đây. Tay vịn cầu đã lỏng, nước đang chảy xiết.']
     ],
     safe_ascent: [
-      ['Bạn', 'Bậc đá khối cổ ở đây rất kiên cố, không bị xói lở chút nào!'],
-      ['Duyên', 'Nhìn kìa! Ngọn đèn vàng nhà văn hóa thôn trên đỉnh đồi đã sáng rực!'],
-      ['Bạn Minh', 'Cảm ơn các bạn nhiều lắm! Chúng ta sắp tới nơi an toàn rồi!']
+      ['Duyên', 'Đèn nhà văn hóa kia rồi! Cả nhóm sắp tới nơi.']
     ]
   };
 
   function triggerBridgeSway(duration = 700) {
     const stage = $('stage');
     if (!stage) return;
+    if (window.FxQuality && !window.FxQuality.allowShake()) return;
     stage.classList.add('bridge-sway');
     setTimeout(() => stage.classList.remove('bridge-sway'), duration);
-  }
-
-  function triggerScreenShake(duration = 500) {
-    const stage = $('stage');
-    if (!stage) return;
-    if (window.FxQuality && !window.FxQuality.allowShake()) return;
-    stage.classList.add('screen-shake');
-    setTimeout(() => stage.classList.remove('screen-shake'), duration);
   }
 
   function save() {
@@ -77,18 +62,18 @@
     if (s.scene === 'village_outskirts') {
       return s.solved.includes('village_outskirts')
         ? 'Tiến vào trạm sơ tán xóm tìm bạn Minh.'
-        : 'Nắm vững kỹ năng vượt ngõ xóm ngập bùn lầy.';
+        : 'Chọn cách đi tới trạm khi ngõ bị bùn lấp.';
     }
     if (s.scene === 'isolation_post') {
       if (!s.minhSaved) {
-        return 'Thuyết phục bạn Minh đặt tính mạng lên số 1, không quay lại tìm tranh.';
+        return 'Nói chuyện với Minh hoặc nhờ cô Thảo giúp.';
       }
-      return 'Dìu bạn Minh tiến tới Cầu Tre Dã Chiến.';
+      return 'Cùng Minh đi theo cô Thảo.';
     }
     if (s.scene === 'bamboo_bridge') {
       return s.solved.includes('bamboo_bridge')
-        ? 'Dìu bạn Minh bước vững chãi lên dốc đá an toàn.'
-        : 'Lập phác đồ kỹ thuật AI & bọc lót Minh vượt cầu tre dã chiến.';
+        ? 'Cùng Minh lên dốc theo lối được chỉ.'
+        : 'Báo cô khi thấy cầu tre có dấu hiệu hư hỏng.';
     }
     if (s.scene === 'safe_ascent') {
       return s.solved.includes('safe_ascent')
@@ -108,7 +93,7 @@
     AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter04/' + D.scenes[id].art + '.webp')));
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
-    $('progress').textContent = `${s.solved.length}/4 câu đố · Minh: ${s.minhSaved ? '✓ Đã cứu' : 'Đang khóc'}`;
+    $('progress').textContent = `${Object.keys(D.scenes).filter(id => s.solved.includes(id)).length}/4 nhiệm vụ`;
 
     const voiceBtn = $('voice-toggle');
     if (voiceBtn) {
@@ -128,11 +113,24 @@
       if (partyMinh) partyMinh.hidden = !s.minhSaved;
     }
 
+    const nextSpot = {
+      village_outskirts: D.canTravel(s, 'isolation_post') ? 'to-isolation_post' : 'puzzle-village_outskirts',
+      isolation_post: D.canTravel(s, 'bamboo_bridge') ? 'to-bamboo_bridge' : 'chat-minh',
+      bamboo_bridge: D.canTravel(s, 'safe_ascent') ? 'to-safe_ascent' : 'puzzle-bamboo_bridge',
+      safe_ascent: s.solved.includes('safe_ascent') ? 'finish-ch04' : 'puzzle-safe_ascent'
+    }[s.scene];
     $('spots').replaceChildren();
     for (const p of scene.spots) {
       const btn = document.createElement('button');
       const isExit = p.type === 'exit' || p.type === 'chapter_advance';
-      btn.className = 'spot ' + (isExit ? 'exit ' : '') + (s.clues.includes(p.id) || s.solved.includes(p.puzzle) ? 'seen' : '');
+      btn.dataset.spot = p.id;
+      btn.dataset.actionKind = p.type;
+      if (p.id === nextSpot) btn.dataset.primary = 'true';
+      if ((p.type === 'exit' && !D.canTravel(s, p.to)) || (p.type === 'chapter_advance' && !s.solved.includes('safe_ascent'))) {
+        btn.dataset.locked = 'true';
+      }
+      const isSolved = s.clues.includes(p.id) || s.solved.includes(p.puzzle) || (p.type === 'minh_chat' && s.minhSaved);
+      btn.className = 'spot ' + (isExit ? 'exit ' : '') + (isSolved ? 'seen' : '');
       btn.style.left = p.x + '%';
       btn.style.top = p.y + '%';
       btn.textContent = p.label;
@@ -183,7 +181,7 @@
     if (p.type === 'puzzle') {
       if (p.puzzle === 'bamboo_bridge') {
         triggerBridgeSway(700);
-        openBridgeBlueprintModal();
+        openBridgeDecision();
       } else {
         openPuzzleModal(p.puzzle);
       }
@@ -196,7 +194,7 @@
         if (!s.visited.includes(p.to)) {
           s.visited.push(p.to);
           render();
-          speak(sceneIntros[p.to] || []);
+          speak(sceneIntros[p.to] || [], p.to === 'isolation_post' && !s.minhSaved ? openMinhAIChatModal : undefined);
         } else {
           render();
         }
@@ -216,8 +214,6 @@
 
     if (p.type === 'chapter_advance') {
       if (s.solved.includes('safe_ascent')) {
-        s.complete = true;
-        save();
         showCompletionModal();
       } else {
         speak([['Bác Mạnh', 'Hãy hoàn thành sắp xếp đội hình an toàn trước khi lên đỉnh đồi!']]);
@@ -226,488 +222,183 @@
     }
   }
 
-  // Tình huống LLM 1: Đàm thoại tâm lý thuyết phục Minh ưu tiên tính mạng
   function openMinhAIChatModal() {
     const panel = $('panel');
     panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold)">ĐỐI THOẠI AI THUYẾT PHỤC BẠN HỌC</small>
-        <button id="close-minh-chat" style="padding:4px 10px">×</button>
+      <div class="panel-top"><h2>Minh muốn quay lại lấy tranh</h2><button id="close-minh-chat" aria-label="Đóng">×</button></div>
+      <p id="minh-bubble" role="status">“Bức tranh ấy mình vẽ tặng mẹ. Mình muốn quay lại lấy.”</p>
+      <div class="short-choices">
+        <button id="btn-quick-persuade">Tranh quý với cậu lắm. Mình đi cùng cô nhé.</button>
+        <button id="btn-ask-thao">Nhờ cô Thảo nói chuyện với Minh.</button>
+        <button id="btn-return-drawing">Mình quay lại tìm tranh cùng cậu.</button>
       </div>
-      <h2>Trò chuyện với Bạn Minh (AI Gemini)</h2>
-      <div style="display:flex;gap:16px;margin:16px 0;align-items:center;background:#0c1e22;padding:12px;border:1px solid var(--line);border-radius:8px">
-        <img src="assets/characters/minh/idle.webp" style="width:70px;height:85px;object-fit:cover;border-radius:4px" alt="Minh">
-        <p style="margin:0;font-size:13px;line-height:1.7" id="minh-bubble">
-          "Bức tranh vẽ mẹ của mình vẫn để ở ngăn bàn trường... Mình muốn quay lại lấy... Mẹ đã vất vả vì mình nhiều lắm..."
-        </p>
-      </div>
-      <p style="font-size:13px;color:#a0c2a7">Gõ lời khuyên chân thành của bạn để thuyết phục Minh hiểu an toàn tính mạng là số một:</p>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <input type="text" id="ai-chat-input" class="radio-chat-input" placeholder="Ví dụ: Minh ơi, mẹ chỉ cần bạn an toàn trở về thôi..." maxlength="160" style="flex:1" />
-        <button type="button" id="btn-send-minh-ai" class="primary">Gửi lời khuyên 🎙️</button>
-      </div>
-      <div class="buttons">
-        <button type="button" id="btn-quick-persuade" style="font-size:12px">💡 Dùng lời khuyên mẫu: "Tính mạng của bạn là quý giá nhất, mẹ chỉ cần bạn bình an. Tranh sau này vẽ lại đẹp hơn nhiều!"</button>
-      </div>
+      <details id="minh-free-answer">
+        <summary>Nói theo cách của em</summary>
+        <form id="minh-chat-form" class="short-choices">
+          <label for="ai-chat-input">Em muốn nói gì với Minh?</label>
+          <div class="voice-input-wrapper">
+            <input id="ai-chat-input" maxlength="160" required>
+            <button id="minh-mic" class="voice-mic-btn" type="button" aria-label="Nói với Minh">🎤</button>
+          </div>
+          <button id="btn-send-minh-ai" type="submit">Gửi lời nhắn</button>
+        </form>
+      </details>
+      <button id="minh-continue" class="primary" hidden>Đi cùng Minh →</button>
     `;
-
+    panel.scrollTop = 0;
     $('modal').hidden = false;
-    $('close-minh-chat').onclick = () => { $('modal').hidden = true; };
-
     const bubble = $('minh-bubble');
-    const input = $('ai-chat-input');
-    const sendBtn = $('btn-send-minh-ai');
-    const quickBtn = $('btn-quick-persuade');
+    const choices = panel.querySelector('.short-choices');
+    const customAnswer = $('minh-free-answer');
+    const next = $('minh-continue');
+    window.VoiceInput?.attach({ input: $('ai-chat-input'), button: $('minh-mic'), lang: 'vi-VN' });
+    let request;
 
-    async function handleSend(text) {
-      if (!text) return;
-      bubble.textContent = '... [Minh đang lắng nghe lời bạn nói trong nước mắt...]';
-      sendBtn.disabled = true;
+    function confirm(reply) {
+      request?.abort();
+      s.minhSaved = true;
+      if (!s.solved.includes('isolation_post')) s.solved.push('isolation_post');
+      save();
+      render();
+      bubble.textContent = reply;
+      choices.hidden = true;
+      customAnswer.hidden = true;
+      next.hidden = false;
+      next.focus({ preventScroll: true });
+      if (window.VoiceTTS?.isEnabled?.()) window.VoiceTTS.speak('Minh', reply);
+    }
 
+    $('close-minh-chat').onclick = () => { request?.abort(); $('modal').hidden = true; };
+    $('btn-quick-persuade').onclick = () => confirm('“Cảm ơn cậu hiểu mình. Mình đi cùng cô.”');
+    $('btn-ask-thao').onclick = () => confirm('“Cô Thảo nghe mình kể rồi. Mình sẽ đi cùng cô và các bạn.”');
+    $('btn-return-drawing').onclick = () => {
+      bubble.textContent = 'Đường về trường đã bị chia cắt. Em có thể an ủi Minh hoặc nhờ cô Thảo giúp.';
+    };
+    next.onclick = () => { $('modal').hidden = true; };
+
+    $('minh-chat-form').onsubmit = async (event) => {
+      event.preventDefault();
+      const message = $('ai-chat-input').value.trim();
+      const send = $('btn-send-minh-ai');
+      if (!message || send.disabled) return;
+      send.disabled = true;
+      bubble.textContent = 'Minh đang đọc lời nhắn…';
+      request = new AbortController();
+      const timer = setTimeout(() => request.abort(), 5000);
       try {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        const res = await fetch(window.OngdiaApi.url('/api/radio/chat'), {
+        const response = await fetch(window.OngdiaApi.url('/api/radio/chat'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: controller ? controller.signal : undefined,
-          body: JSON.stringify({
-            channel: 'minh',
-            playerName: 'Bạn',
-            message: text,
-            chapter: 4,
-            scene: 'isolation_post'
-          })
+          signal: request.signal,
+          body: JSON.stringify({ channel: 'minh', playerName: 'Bạn', message, chapter: 4, scene: 'isolation_post' })
         });
-        if (timeoutId) clearTimeout(timeoutId);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const reply = data.reply_text || 'Mình hiểu rồi... Bạn nói đúng, mẹ chỉ cần mình an toàn trở về!';
-        bubble.textContent = `"${reply}"`;
-        s.minhSaved = true;
-        save();
-        render();
-
-        if (window.VoiceTTS?.isEnabled?.()) {
-          window.VoiceTTS.speak('Minh', reply);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (bubble.isConnected && !customAnswer.hidden && !$('modal').hidden) {
+          bubble.textContent = data.reply_text || '“Cảm ơn cậu đã lắng nghe.”';
         }
-
-        setTimeout(() => {
-          bubble.innerHTML += `<br><strong style="color:#73d13d">✓ Minh đã gạt nước mắt, đồng ý bỏ lại đồ đạc để đi cùng đoàn! Bạn đã cứu bạn học thành công.</strong>`;
-        }, 800);
-      } catch (err) {
-        console.warn('Network API fail, switching to OfflineFallback:', err);
-        let reply = 'Cảm ơn bạn... Bạn nói đúng, mẹ chỉ cần mình bình an trở về. Mình sẽ không tiếc bức tranh nữa, mình đi cùng các bạn!';
-        const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
-        if (fallback && typeof fallback.chatRadio === 'function') {
-          const fb = fallback.chatRadio('minh', text, { chapter: 4, scene: 'isolation_post' });
-          if (fb && fb.reply_text) {
-            reply = fb.reply_text;
-          }
+      } catch (_) {
+        if (bubble.isConnected && !customAnswer.hidden && !$('modal').hidden) {
+          bubble.textContent = '“Mình muốn cô Thảo giúp.” Em có thể chọn một lời ở trên.';
         }
-        bubble.textContent = `"${reply}"`;
-        s.minhSaved = true;
-        save();
-        render();
-
-        if (window.VoiceTTS?.isEnabled?.()) {
-          window.VoiceTTS.speak('Minh', reply);
-        }
-
-        setTimeout(() => {
-          bubble.innerHTML += `<br><strong style="color:#73d13d">✓ Minh đã gạt nước mắt, đồng ý đi cùng đoàn!</strong>`;
-        }, 800);
       } finally {
-        sendBtn.disabled = false;
+        clearTimeout(timer);
+        send.disabled = false;
       }
-    }
-
-    sendBtn.onclick = () => {
-      const val = input.value.trim();
-      if (val) handleSend(val);
-    };
-
-    quickBtn.onclick = () => {
-      handleSend('Minh ơi, tính mạng của bạn là quý giá nhất, mẹ chỉ cần bạn bình an. Tranh sau này vẽ lại đẹp hơn nhiều!');
     };
   }
 
-  // Tình huống LLM 2 (Phi đối thoại): AI Giám định hiện trường & Lập phác đồ vượt cầu tre (Tactical Bridge Blueprint)
-  async function openBridgeBlueprintModal() {
+  function openBridgeDecision() {
     const panel = $('panel');
     panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold);letter-spacing:1px">AI GIÁM ĐỊNH HIỆN TRƯỜNG & PHÁC ĐỒ KỸ THUẬT CẦU TRE</small>
-        <button id="close-blueprint" style="padding:4px 10px">×</button>
+      <div class="panel-top"><h2>Dừng trước cầu tre</h2><button id="close-bridge-decision" aria-label="Đóng">×</button></div>
+      <p>Tay vịn đã lỏng. Nước đang chảy xiết bên dưới. Minh lo lắng nhìn cây cầu.</p>
+      <div class="short-choices" id="bridge-choices">
+        <button id="bridge-rush">Thử chạy nhanh qua cầu.</button>
+        <button id="bridge-report">Báo cô Thảo và chờ chỉ dẫn.</button>
       </div>
-      <h2>Tactical Bridge Blueprint (Phác Đồ Vượt Suối Lũ)</h2>
-      <p style="color:#d2dcd5;font-size:13px;line-height:1.7">
-        Hệ thống AI Đội Công binh & Thủy văn cứu nạn tiếp nhận dữ liệu trinh sát hiện trường cầu tre dã chiến để phân tích ứng suất và dòng xoáy nước lũ.
-      </p>
-
-      <div style="background:#0a171a;border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px 0">
-        <div style="font-size:12px;color:var(--gold);margin-bottom:6px">📋 DỮ LIỆU KIỂM TRA HIỆN TRƯỜNG:</div>
-        <ul style="margin:0;padding-left:18px;font-size:12px;color:#cbd5ce;line-height:1.8">
-          <li><strong>Mối buộc tre lỏng:</strong> Lạt tre ngậm no nước lũ, cọc neo đầu cầu chịu lực xô lệch.</li>
-          <li><strong>Thân tre đực rêu trơn:</strong> Mặt cầu dốc trơn giữa dòng lũ dữ dội, rung lắc biên độ lớn.</li>
-          <li><strong>Dòng xoáy mạn phải:</strong> Dòng nước lũ ngầm tạo ngẫu lực xoắn làm nghiêng mặt cầu sang phải.</li>
-        </ul>
-      </div>
-
-      <div id="blueprint-status" style="color:var(--gold);font-size:13px;margin:12px 0">
-        ⏳ AI đang phân tích dữ liệu ứng suất và xuất phác đồ 3 phân khu...
-      </div>
-
-      <div id="blueprint-content" hidden></div>
-
-      <div class="buttons" id="blueprint-actions" hidden>
-        <button id="btn-start-bridge-crossing" class="primary" style="font-size:14px;padding:12px 20px">
-          Bắt đầu vượt cầu tre theo phác đồ (WASD) ➔
-        </button>
+      <p id="bridge-feedback" role="status"></p>
+      <div class="short-choices" id="bridge-next" hidden>
+        <button class="primary" id="bridge-detour">Đi cùng cô theo lối khác →</button>
+        <button id="bridge-practice">Thử giữ thăng bằng trên đường khô</button>
       </div>
     `;
-
     $('modal').hidden = false;
-    $('close-blueprint').onclick = () => { $('modal').hidden = true; };
-
-    const inspectionData = ['Mối buộc tre lỏng', 'Thân tre đực rêu trơn', 'Dòng xoáy mạn phải'];
-    let blueprintResult = null;
-
-    try {
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-      const res = await fetch(window.OngdiaApi.url('/api/tactical/bridge-blueprint'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller ? controller.signal : undefined,
-        body: JSON.stringify({
-          inspection: inspectionData,
-          inspectionData: inspectionData
-        })
-      });
-      if (timeoutId) clearTimeout(timeoutId);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      blueprintResult = await res.json();
-    } catch (err) {
-      console.warn('Network API fail, switching to OfflineFallback:', err);
-      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
-      if (fallback && typeof fallback.evaluateBridge === 'function') {
-        const fb = fallback.evaluateBridge({ inspection: inspectionData });
-        if (fb) {
-          blueprintResult = {
-            isOfflineFallback: true,
-            tacticalNote: fb.blueprint_report || 'QUY TẮC SỐNG CÒN: Giãn cách 3 mét giữa các thành viên. Đi từng người một. Hạ thấp trọng tâm. Tuyệt đối không nhìn xuống dòng xoáy nước lũ mà nhìn thẳng bờ đá đối diện.',
-            zones: [
-              {
-                id: 'zone_1',
-                name: 'Phân Khu 1: Đầu cầu & Cọc neo',
-                status: 'caution',
-                observation: 'Mối buộc tre lỏng',
-                risk: 'Lạt tre ngậm nước lũ dễ xô dịch, cọc ghìm lung lay',
-                advice: 'Kiểm tra cọc ghìm, bám chắc tay vịn, từng người một bước chậm rãi'
-              },
-              {
-                id: 'zone_2',
-                name: 'Phân Khu 2: Thân tre đực giữa suối',
-                status: 'warning',
-                observation: 'Thân tre đực rêu trơn',
-                risk: 'Bề mặt trơn trượt và biên độ rung lắc mạnh do dòng nước cuộn xô',
-                advice: 'Hạ thấp trọng tâm, giữ cự ly tối thiểu 3m, mắt nhìn thẳng mố đá bên kia tuyệt đối không nhìn xuống xoáy nước'
-              },
-              {
-                id: 'zone_3',
-                name: 'Phân Khu 3: Mố đá tiếp bờ an toàn',
-                status: 'safe_landing',
-                observation: 'Dòng xoáy mạn phải',
-                risk: 'Dòng xoáy ngầm tạo lực xoắn ép thân cầu nghiêng sang mạn phải',
-                advice: 'Nghiêng trọng tâm sang mạn trái để cân bằng, dứt khoát bước lên móng đá kiên cố'
-              }
-            ]
-          };
-        }
-      }
-    }
-
-    if (!blueprintResult || !Array.isArray(blueprintResult.zones)) {
-      blueprintResult = {
-        zones: [
-          {
-            id: 'zone_1',
-            name: 'Phân Khu 1: Đầu cầu & Cọc neo',
-            status: 'caution',
-            observation: 'Mối buộc tre lỏng',
-            risk: 'Lạt tre ngậm nước lũ dễ xô dịch, cọc ghìm lung lay',
-            advice: 'Kiểm tra cọc ghìm, bám chắc tay vịn, từng người một bước chậm rãi'
-          },
-          {
-            id: 'zone_2',
-            name: 'Phân Khu 2: Thân tre đực giữa suối',
-            status: 'warning',
-            observation: 'Thân tre đực rêu trơn',
-            risk: 'Bề mặt trơn trượt và biên độ rung lắc mạnh do dòng nước cuộn xô',
-            advice: 'Hạ thấp trọng tâm, giữ cự ly tối thiểu 3m, mắt nhìn thẳng mố đá bên kia tuyệt đối không nhìn xuống xoáy nước'
-          },
-          {
-            id: 'zone_3',
-            name: 'Phân Khu 3: Mố đá tiếp bờ an toàn',
-            status: 'safe_landing',
-            observation: 'Dòng xoáy mạn phải',
-            risk: 'Dòng xoáy ngầm tạo lực xoắn ép thân cầu nghiêng sang mạn phải',
-            advice: 'Nghiêng trọng tâm sang mạn trái để cân bằng, dứt khoát bước lên móng đá kiên cố'
-          }
-        ],
-        tacticalNote: 'QUY TẮC SỐNG CÒN: Giãn cách 3 mét giữa các thành viên. Đi từng người một. Hạ thấp trọng tâm. Tuyệt đối không nhìn xuống dòng xoáy nước lũ mà nhìn thẳng bờ đá đối diện.'
-      };
-    }
-
-    const statusEl = $('blueprint-status');
-    const contentEl = $('blueprint-content');
-    const actionsEl = $('blueprint-actions');
-
-    if (statusEl) statusEl.textContent = '✓ AI ĐÃ LẬP PHÁC ĐỒ VƯỢT CẦU TRE THÀNH CÔNG:';
-    if (contentEl) {
-      contentEl.hidden = false;
-      contentEl.innerHTML = `
-        <div class="tactical-note-box">
-          <strong>⚡ CHỈ DẪN CHIẾN THUẬT:</strong> ${blueprintResult.tacticalNote || 'Giãn cách 3m, đi từng người một, hạ thấp trọng tâm, mắt nhìn thẳng mố đá.'}
-        </div>
-        <div class="zones-container">
-          ${blueprintResult.zones.map((z, idx) => `
-            <div class="blueprint-card">
-              <h3>
-                <span>Phân Khu ${idx + 1}: ${z.name || z.id}</span>
-                <span class="status-tag status-${z.status || 'caution'}">${z.status === 'safe_landing' ? 'ĐÍCH AN TOÀN' : (z.status === 'warning' ? 'NGUY HIỂM CAO' : 'CHÚ Ý')}</span>
-              </h3>
-              <p><strong>Hiểm họa:</strong> ${z.risk || z.observation}</p>
-              <p style="color:#b3d4b7"><strong>Chiến thuật:</strong> ${z.advice}</p>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    if (actionsEl) {
-      actionsEl.hidden = false;
-      $('btn-start-bridge-crossing').onclick = () => {
-        startBridgeCrossing(blueprintResult);
-      };
-    }
+    $('close-bridge-decision').onclick = () => { $('modal').hidden = true; };
+    $('bridge-rush').onclick = () => {
+      $('bridge-feedback').textContent = 'Cô Thảo giữ cả nhóm lại. Cầu đang hỏng và nước chảy xiết. Em muốn báo cho ai?';
+    };
+    $('bridge-report').onclick = () => {
+      $('bridge-choices').hidden = true;
+      $('bridge-feedback').textContent = '“Cả nhóm ở đây với cô. Bác Mạnh vừa báo có lối đường khô đã được kiểm tra.”';
+      $('bridge-next').hidden = false;
+      $('bridge-detour').focus({ preventScroll: true });
+    };
+    $('bridge-detour').onclick = completeDetour;
+    $('bridge-practice').onclick = startDetourWalk;
   }
 
-  // Mini-sequence WASD qua cầu tre dã chiến: Bọc lót Minh, giữ thăng bằng chống chao đảo
-  function startBridgeCrossing(blueprintData, done) {
-    let bridgeProgress = 0; // 0 to 100
-    let balance = 50; // 0 to 100, 50 is center
-    let drift = 0;
-    let activeStep = false;
-    let swayTimer = null;
-    let lastTime = performance.now();
-    const held = new Set();
+  function completeDetour() {
+    if (!s.solved.includes('bamboo_bridge')) s.solved.push('bamboo_bridge');
+    save();
+    $('modal').hidden = true;
+    render();
+    speak([['Minh', 'Mình tới lối lên đồi rồi. Cảm ơn cậu đã đi cùng mình!']]);
+  }
 
+  function startDetourWalk() {
     const panel = $('panel');
     panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold);letter-spacing:1px">MINI-SEQUENCE WASD · VƯỢT CẦU TRE DÃ CHIẾN</small>
-        <button id="close-bridge-game" style="padding:4px 10px">×</button>
-      </div>
-      <h2>Bọc Lót Cho Minh Vượt Cầu Tre Rung Lắc</h2>
-      <p style="font-size:13px;line-height:1.7;color:#c8d4cf">
-        Dòng nước lũ cuộn xoáy đang làm cầu tre đu đưa dữ dội. Dùng phím <kbd>A</kbd> / <kbd>D</kbd> (hoặc ← / →) để nghiêng người giữ thanh thăng bằng trong <strong>vùng an toàn</strong> (33% - 67%). Nhấn giữ <kbd>W</kbd> hoặc <kbd>Space</kbd> (hoặc nút <strong>Bước tới cẩn trọng</strong>) để dìu Minh tiến bước theo từng phân khu phác đồ.
-      </p>
-
-      <div style="background:#091619;border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0">
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
-          <span id="bridge-zone-indicator" style="color:var(--gold);font-weight:600">PHÂN KHU 1: ĐẦU CẦU & CỌC NEO</span>
-          <span id="bridge-balance-status" style="color:#52c41a;font-weight:600">⚖️ THĂNG BẰNG: VỮNG CHẮC</span>
-        </div>
-
-        <div class="bridge-balance-bar">
-          <div class="bridge-balance-target" title="Vùng thăng bằng an toàn"></div>
+      <div class="panel-top"><h2>Giữ nhịp trên đường khô</h2><button id="close-detour" aria-label="Đóng">×</button></div>
+      <div class="detour-board">
+        <p id="detour-instruction">Khi vạch nằm ở giữa, chạm <strong>Bước</strong>.</p>
+        <div class="bridge-balance-bar" aria-hidden="true">
+          <div class="bridge-balance-target"></div>
           <div id="bridge-balance-indicator" class="bridge-balance-indicator"></div>
         </div>
-
-        <div class="bridge-lane" id="bridge-track">
-          <div class="bamboo-beam"></div>
-          <div class="swirl-zone flood-current" style="left:72%;" title="Dòng xoáy mạn phải nguy hiểm">🌀</div>
-          <div id="bridge-player-marker" class="bridge-player-marker" style="left:5%">
-            🚶‍♂️🤝👦
-          </div>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8aa098;margin-top:6px">
-          <span>Bờ xuất phát (Trạm sơ tán)</span>
-          <span style="color:#e76f51">⚠️ Vùng xoáy mạn phải (Zone 3)</span>
-          <span style="color:#52c41a">Mố đá bờ an toàn</span>
-        </div>
+        <p id="detour-progress" role="status">0/3 bước cùng nhóm</p>
       </div>
-
-      <p id="bridge-progress-text" style="color:var(--gold);font-size:13px;font-weight:500;margin:8px 0">
-        Tiến độ vượt cầu tre: 0% · Bắt đầu bước vào Phân Khu 1
-      </p>
-
-      <div class="buttons" style="display:flex;gap:8px">
-        <button id="bridge-left" style="flex:1">◀ Nghiêng Trái (A)</button>
-        <button id="bridge-step" class="primary" style="flex:2">Bước tới bọc lót cho Minh (W / Space) 🚶‍♂️</button>
-        <button id="bridge-right" style="flex:1">Nghiêng Phải (D) ▶</button>
+      <div class="short-choices">
+        <button id="detour-step" class="primary">Bước</button>
+        <button id="detour-skip">Đi cùng cô →</button>
       </div>
     `;
+    panel.scrollTop = 0;
 
-    $('modal').hidden = false;
-    $('close-bridge-game').onclick = () => {
-      cleanup();
-      $('modal').hidden = true;
-    };
+    let steps = 0;
+    let center = false;
+    let frame;
+    const start = performance.now();
+    const marker = $('bridge-balance-indicator');
+    const progress = $('detour-progress');
+    const step = $('detour-step');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) $('detour-instruction').textContent = 'Chạm Bước để đi cùng nhóm.';
 
-    const bStep = $('bridge-step');
-    bStep.onpointerdown = (e) => { e.preventDefault(); activeStep = true; bStep.setPointerCapture(e.pointerId); };
-    bStep.onpointerup = bStep.onpointercancel = bStep.onlostpointercapture = () => { activeStep = false; };
-
-    const bLeft = $('bridge-left');
-    bLeft.onpointerdown = (e) => { e.preventDefault(); held.add('a'); bLeft.setPointerCapture(e.pointerId); };
-    bLeft.onpointerup = bLeft.onpointercancel = bLeft.onlostpointercapture = () => { held.delete('a'); };
-
-    const bRight = $('bridge-right');
-    bRight.onpointerdown = (e) => { e.preventDefault(); held.add('d'); bRight.setPointerCapture(e.pointerId); };
-    bRight.onpointerup = bRight.onpointercancel = bRight.onlostpointercapture = () => { held.delete('d'); };
-
-    const onKeyDown = (e) => {
-      held.add(e.key.toLowerCase());
-      if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-      }
-    };
-    const onKeyUp = (e) => {
-      held.delete(e.key.toLowerCase());
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    if (window.InputAdapter) {
-      window.InputAdapter.onActionChange((action, isActive) => {
-        const actionMap = {
-          'move_left': 'a',
-          'move_right': 'd',
-          'move_up': 'w',
-          'move_down': 's',
-          'action_interact': 'w'
-        };
-        const k = actionMap[action];
-        if (k) {
-          if (isActive) held.add(k);
-          else held.delete(k);
-        }
-      });
+    function animate(now) {
+      if (!step.isConnected || $('modal').hidden) return;
+      const position = reducedMotion ? 50 : 50 + 32 * Math.sin((now - start) / 480);
+      center = position >= 33 && position <= 67;
+      marker.style.left = `${position}%`;
+      marker.classList.toggle('in-range', center);
+      if (!reducedMotion) frame = requestAnimationFrame(animate);
     }
 
-    function cleanup() {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      if (swayTimer) cancelAnimationFrame(swayTimer);
-    }
-
-    const frame = (now) => {
-      const dt = Math.min(0.06, (now - lastTime) / 1000);
-      lastTime = now;
-
-      // Natural sway drift based on bridge zone
-      if (bridgeProgress < 30) {
-        // Zone 1: mild sway
-        drift = Math.sin(now * 0.003) * 14;
-      } else if (bridgeProgress < 70) {
-        // Zone 2: high current turbulence and bridge sway
-        drift = Math.sin(now * 0.005) * 28 + Math.cos(now * 0.002) * 12;
+    step.onclick = () => {
+      if (center) {
+        steps += 1;
+        if (steps === 3) {
+          cancelAnimationFrame(frame);
+          completeDetour();
+        } else progress.textContent = `${steps}/3 bước cùng nhóm`;
       } else {
-        // Zone 3: whirlpool on the right creates persistent rightward pull (+32)
-        drift = Math.sin(now * 0.004) * 18 + 24;
+        progress.textContent = `${steps}/3 bước · Đợi vạch vào giữa rồi thử lại.`;
       }
-
-      // Player tilting controls
-      if (held.has('a') || held.has('arrowleft')) {
-        balance -= 48 * dt;
-      }
-      if (held.has('d') || held.has('arrowright')) {
-        balance += 48 * dt;
-      }
-
-      // Apply natural sway
-      balance += drift * dt;
-      balance = Math.max(8, Math.min(92, balance));
-
-      // Is balance within safe zone (33% to 67%)?
-      const isBalanced = balance >= 30 && balance <= 70;
-
-      // Stepping forward
-      const isStepping = activeStep || held.has(' ') || held.has('w') || held.has('arrowup');
-      if (isStepping) {
-        if (isBalanced) {
-          bridgeProgress += 18 * dt;
-        } else {
-          // Out of balance: heavy sway warning, minimal movement
-          triggerBridgeSway(250);
-          bridgeProgress += 2.5 * dt;
-        }
-      }
-
-      // Update UI elements
-      const indicator = $('bridge-balance-indicator');
-      if (indicator) {
-        indicator.style.left = (balance - 10) + '%';
-        indicator.style.background = isBalanced ? '#52c41a' : '#e76f51';
-      }
-
-      const statusEl = $('bridge-balance-status');
-      if (statusEl) {
-        if (isBalanced) {
-          statusEl.textContent = '⚖️ THĂNG BẰNG: VỮNG CHẮC';
-          statusEl.style.color = '#52c41a';
-        } else {
-          statusEl.textContent = '⚠️ CHAO ĐẢO MẠNH! NGHIÊNG NGƯỜI LẠI!';
-          statusEl.style.color = '#e76f51';
-        }
-      }
-
-      const marker = $('bridge-player-marker');
-      if (marker) {
-        marker.style.left = Math.min(92, Math.max(5, bridgeProgress)) + '%';
-      }
-
-      const zoneIndicator = $('bridge-zone-indicator');
-      const progressText = $('bridge-progress-text');
-
-      let zoneName = 'Phân Khu 1: Đầu cầu & Cọc neo';
-      if (bridgeProgress >= 70) {
-        zoneName = 'Phân Khu 3: Mố đá tiếp bờ (Áp lực xoáy mạn phải)';
-      } else if (bridgeProgress >= 30) {
-        zoneName = 'Phân Khu 2: Thân tre đực giữa suối lũ dữ';
-      }
-
-      if (zoneIndicator) zoneIndicator.textContent = zoneName.toUpperCase();
-      if (progressText) {
-        progressText.textContent = `Tiến độ vượt cầu tre: ${Math.min(100, Math.floor(bridgeProgress))}% · ${zoneName}`;
-      }
-
-      // Check win condition
-      if (bridgeProgress >= 100) {
-        cleanup();
-        if (!s.solved.includes('bamboo_bridge')) {
-          s.solved.push('bamboo_bridge');
-          save();
-        }
-        if (audio) audio.play('unlock');
-        $('modal').hidden = true;
-        render();
-
-        speak([
-          ['Bạn', 'Chúng ta đã qua bờ an toàn rồi! Minh làm tốt lắm, bám rất chắc tay!'],
-          ['Bạn Minh', 'Em cảm ơn anh/chị và cô Thảo nhiều lắm! Em đã không nhìn xuống xoáy nước và giữ được thăng bằng!'],
-          ['Cô Thảo', 'Xuất sắc lắm các em! Cả đoàn đã vượt qua dòng suối lũ dữ an toàn. Phía trước là dốc đá kiên cố dẫn lên đỉnh đồi!']
-        ], done);
-        return;
-      }
-
-      swayTimer = requestAnimationFrame(frame);
     };
-
-    swayTimer = requestAnimationFrame(frame);
+    $('close-detour').onclick = () => { cancelAnimationFrame(frame); openBridgeDecision(); };
+    $('detour-skip').onclick = () => { cancelAnimationFrame(frame); completeDetour(); };
+    animate(start);
+    step.focus({ preventScroll: true });
   }
 
   function speak(lines, done) {
@@ -752,9 +443,9 @@
       </div>
       <h2>${puzzle.title}</h2>
       <p>${puzzle.intro}</p>
-      <p style="color:#d5bd87;font-size:12px;margin:8px 0"><em>💡 Gợi ý: ${puzzle.hint}</em></p>
+      <details><summary>Gợi ý</summary><p>${puzzle.hint}</p></details>
       <div id="puzzle-body"></div>
-      <div id="puzzle-feedback"></div>
+      <p id="puzzle-feedback" role="status"></p>
       <div class="buttons">
         <button id="submit-puzzle" class="primary">Xác nhận câu trả lời ↵</button>
       </div>
@@ -813,17 +504,21 @@
     }
 
     $('submit-puzzle').onclick = () => {
-      const isCorrect = P.correct(puzzleId, userState);
       const fb = $('puzzle-feedback');
+      if (puzzle.kind === 'sequence' && userState.length < puzzle.answer.length) {
+        fb.textContent = `Em còn ${puzzle.answer.length - userState.length} thẻ chưa chọn.`;
+        return;
+      }
+      const isCorrect = P.correct(puzzleId, userState);
       if (isCorrect) {
         fb.textContent = '✓ Chính xác! Bạn đã đưa ra quyết định an toàn chuẩn xác.';
         fb.style.color = '#73d13d';
         if (!s.solved.includes(puzzleId)) {
           s.solved.push(puzzleId);
-          if (puzzleId === 'isolation_post') s.minhSaved = true;
           save();
         }
         setTimeout(() => {
+          if (!fb.isConnected || $('modal').hidden) return;
           $('modal').hidden = true;
           render();
           speak([['Cô Thảo', 'Tuyệt vời lắm các em! Cả đoàn cùng nắm tay nhau tiến lên phía trước!']]);
@@ -851,145 +546,40 @@
     });
   }
 
-  // Khảo hạch AI Cô Thảo & Minh cấp PASS CHƯƠNG 04
-  async function performDebriefEvaluation(playerAnswer) {
-    const DEBRIEF_QUESTION = 'Tại sao khi vượt cầu tre dã chiến trong dòng nước lũ, chúng ta bắt buộc phải đi từng người một cách nhau 3 mét và tuyệt đối không nhìn xuống xoáy nước?';
-    const cleanAnswer = String(playerAnswer || '').trim();
-    let result = null;
-
-    try {
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
-      const res = await fetch(window.OngdiaApi.url('/api/debrief/evaluate'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller ? controller.signal : undefined,
-        body: JSON.stringify({
-          chapter: 4,
-          question: DEBRIEF_QUESTION,
-          playerAnswer: cleanAnswer
-        })
-      });
-      if (timeoutId) clearTimeout(timeoutId);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      result = await res.json();
-    } catch (err) {
-      console.warn('Network API fail, switching to OfflineFallback:', err);
-      const fallback = (typeof window !== 'undefined' && window.OfflineFallback) || (typeof global !== 'undefined' && global.OfflineFallback);
-      if (fallback && typeof fallback.evaluateDebrief === 'function') {
-        result = fallback.evaluateDebrief(4, DEBRIEF_QUESTION, cleanAnswer);
-      }
-    }
-
-    if (!result) {
-      const lower = cleanAnswer.toLowerCase();
-      const dangerous = /(?:đi cùng lúc|tụ tập|nhảy qua|nhìn xuống xoáy nước|ôm nhau qua)/i.test(lower);
-      const negated = /(?:không|chớ|đừng|tuyệt đối không|tránh)\s+.*(?:đi cùng lúc|tụ tập|nhìn xuống)/i.test(lower);
-
-      if (cleanAnswer.length < 5) {
-        result = {
-          passed: false,
-          feedback: 'Câu trả lời quá ngắn. Con cần giải thích rõ vì sao phải giữ cự ly giãn cách 3 mét và không nhìn xuống dòng nước xoáy lũ.'
-        };
-      } else if (dangerous && !negated) {
-        result = {
-          passed: false,
-          feedback: 'Chưa đạt! Đi cùng lúc sẽ gây quá tải trọng làm gãy nhịp tre, và nhìn xuống xoáy nước sẽ gây chóng mặt mất thăng bằng ngã xuống dòng nước lũ.'
-        };
-      } else {
-        result = {
-          passed: true,
-          feedback: 'Xuất sắc! Con đã nắm vững nguyên lý công binh cứu hộ: Đi từng người giãn cách 3m để giảm tải trọng chống sập nhịp cầu tre và triệt tiêu dao động cộng hưởng rung lắc; mắt nhìn thẳng bờ đá không nhìn xuống xoáy nước để tránh chóng mặt, mất thăng bằng.'
-        };
-      }
-    }
-    return result;
-  }
-
   function showCompletionModal() {
-    const DEBRIEF_QUESTION = 'Tại sao khi vượt cầu tre dã chiến trong dòng nước lũ, chúng ta bắt buộc phải đi từng người một cách nhau 3 mét và tuyệt đối không nhìn xuống xoáy nước?';
     const panel = $('panel');
     panel.innerHTML = `
-      <div class="panel-top">
-        <small style="color:var(--gold);letter-spacing:1px">KHẢO HẠCH AI · CÔ THẢO & BẠN MINH</small>
+      <div class="panel-top"><h2>Cả nhóm đã lên dốc</h2><button id="close-ch4-end" aria-label="Đóng">×</button></div>
+      <p>Minh đã đi cùng nhóm. Nếu đường trước mặt có dấu hiệu nguy hiểm, em làm gì?</p>
+      <div class="short-choices" id="ch4-recap-choices">
+        <button id="ch4-recap-right">Dừng lại, báo cô và đi cùng nhóm.</button>
+        <button id="ch4-recap-wrong">Đi trước một mình để tìm đường.</button>
       </div>
-      <h2>Khảo Hạch Vượt Chương 04</h2>
-      <p style="font-size:15px;color:#fff7df;margin:10px 0;line-height:1.7"><strong>“${DEBRIEF_QUESTION}”</strong></p>
-      <p style="font-size:13px;color:#c1cdbf">Nhập phân tích cứu nạn thực địa của bạn để Cô Thảo và Bạn Minh thẩm định cấp chứng nhận PASS Chương 04:</p>
-      <div style="margin:12px 0">
-        <div class="voice-input-wrapper">
-          <textarea id="ch4-debrief-input" rows="3" style="width:100%;padding:10px;background:#0d1e22;border:1px solid var(--line);color:#eee9db;border-radius:4px" placeholder="Nhập câu trả lời phân tích (VD: Đi từng người cách nhau 3m để giảm tải trọng dồn nén chống sập nhịp cầu tre; không nhìn xuống xoáy nước để tránh chóng mặt mất thăng bằng)..."></textarea>
-          <button id="ch4-mic-btn" class="voice-mic-btn btn-mic-debrief" type="button" aria-label="Nói câu trả lời" title="Nói câu trả lời">🎤</button>
-        </div>
-      </div>
-      <div class="buttons" style="margin:8px 0;display:block">
-        <button class="option" id="prompt-debrief-1" style="margin-bottom:8px;text-align:left;width:100%">Gợi ý đạt chuẩn: "Đi từng người một cách nhau 3 mét để giảm tải trọng dồn nén chống sập nhịp cầu tre và triệt tiêu dao động cộng hưởng rung lắc; tuyệt đối không nhìn xuống dòng xoáy nước lũ để tránh bị chóng mặt, mất thăng bằng ngã xuống dòng nước xiết, mà luôn nhìn thẳng vào mố đá kiên cố bờ bên kia."</button>
-        <button class="option" id="prompt-debrief-2" style="margin-bottom:8px;text-align:left;width:100%">Gợi ý ngắn: "Giảm tải trọng cho thân tre và không bị hoa mắt chóng mặt bởi dòng nước xoáy, bảo vệ an toàn tính mạng tuyệt đối."</button>
-      </div>
-      <p id="ch4-debrief-status" role="status" style="color:var(--gold)"></p>
-      <div id="ch4-debrief-result" hidden style="margin:12px 0"></div>
-      <div class="buttons">
-        <button id="ch4-debrief-submit" class="primary">Nộp bài khảo hạch AI</button>
-        <a id="ch4-unlock-ch5" href="chapter05.html" class="primary" hidden style="background:#389e0d;border-color:#52c41a;color:#fff;display:inline-block;padding:11px 17px;border-radius:4px">Tiến vào Chương 05: Đỉnh Đồi An Toàn ➔</a>
+      <p id="ch4-debrief-status" role="status"></p>
+      <div class="short-choices">
+        <a id="ch4-unlock-ch5" href="chapter05.html" class="primary" hidden>Chương 05 · Đỉnh đồi an toàn →</a>
       </div>
     `;
-
     $('modal').hidden = false;
-
-    $('prompt-debrief-1').onclick = () => {
-      $('ch4-debrief-input').value = 'Đi từng người một cách nhau 3 mét để giảm tải trọng dồn nén chống sập nhịp cầu tre và triệt tiêu dao động cộng hưởng rung lắc; tuyệt đối không nhìn xuống dòng xoáy nước lũ để tránh bị chóng mặt, mất thăng bằng ngã xuống dòng nước xiết, mà luôn nhìn thẳng vào mố đá kiên cố bờ bên kia.';
+    $('close-ch4-end').onclick = () => { $('modal').hidden = true; };
+    $('ch4-recap-wrong').onclick = () => {
+      $('ch4-debrief-status').textContent = 'Nếu đi một mình, cô và các bạn sẽ không biết em ở đâu. Em hãy chọn lại.';
     };
-    $('prompt-debrief-2').onclick = () => {
-      $('ch4-debrief-input').value = 'Giảm tải trọng cho thân tre và không bị hoa mắt chóng mặt bởi dòng nước xoáy, bảo vệ an toàn tính mạng tuyệt đối.';
-    };
-
-    const runDebrief = async (chosenAnswer) => {
-      const input = chosenAnswer || ($('ch4-debrief-input')?.value || '').trim() ||
-        'Đi từng người cách nhau 3m để giảm tải trọng dồn nén chống gãy nhịp tre; không nhìn xuống xoáy nước lũ để tránh hoa mắt chóng mặt ngã xuống nước.';
-      $('ch4-debrief-status').textContent = 'Cô Thảo và Bạn Minh đang thẩm định bài khảo hạch...';
-      const submitBtn = $('ch4-debrief-submit');
-      if (submitBtn) submitBtn.disabled = true;
-
-      const result = await performDebriefEvaluation(input);
-      const resultBox = $('ch4-debrief-result');
-
-      if (result.passed) {
-        if (audio) audio.play('unlock');
-        $('ch4-debrief-status').textContent = '✓ KHẢO HẠCH ĐẠT YÊU CẦU!';
-        resultBox.hidden = false;
-        resultBox.innerHTML = `
-          <div class="badge-pass">
-            <b>🎖️ PASS CHƯƠNG 04: CHIẾN SĨ CỨU HỘ ĐỒNG ĐỘI</b>
-            <p style="margin:6px 0;line-height:1.7;color:#eee9db">${result.feedback}</p>
-          </div>
-        `;
-        s.complete = true;
-        s.passedBadge = 'PASS CHƯƠNG 04: CHIẾN SĨ CỨU HỘ ĐỒNG ĐỘI';
-        save();
-
-        const unlockBtn = $('ch4-unlock-ch5');
-        if (unlockBtn) unlockBtn.hidden = false;
-      } else {
-        $('ch4-debrief-status').textContent = '✗ BÀI LÀM CHƯA ĐẠT';
-        if (submitBtn) submitBtn.disabled = false;
-        resultBox.hidden = false;
-        resultBox.innerHTML = `
-          <div style="background:#2a1215;border:1px solid #ff4d4f;padding:12px;border-radius:4px">
-            <p style="color:#ff7875;margin:0;line-height:1.7">${result.feedback}</p>
-          </div>
-        `;
-      }
-    };
-
-    $('ch4-debrief-submit').onclick = () => runDebrief();
-    const VoiceInput = (typeof window !== 'undefined' && window.VoiceInput) || global.VoiceInput;
-    if (VoiceInput && $('ch4-debrief-input') && $('ch4-mic-btn')) {
-      VoiceInput.attach({
-        input: $('ch4-debrief-input'),
-        button: $('ch4-mic-btn'),
-        lang: 'vi-VN'
-      });
+    function showPass() {
+      $('ch4-recap-choices').hidden = true;
+      $('ch4-debrief-status').textContent = 'Em đã giúp Minh ở lại với nhóm và chọn dừng khi thấy nguy hiểm.';
+      $('ch4-unlock-ch5').hidden = false;
+      $('ch4-unlock-ch5').focus({ preventScroll: true });
     }
+    $('ch4-recap-right').onclick = () => {
+      s.complete = true;
+      s.passedBadge = 'PASS CHƯƠNG 04: CHIẾN SĨ CỨU HỘ ĐỒNG ĐỘI';
+      save();
+      render();
+      if (audio) audio.play('unlock');
+      showPass();
+    };
+    if (s.passedBadge) showPass();
   }
 
   function initRain() {
@@ -1010,9 +600,23 @@
       });
     }
 
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => {
+        const width = canvas.offsetWidth;
+        const height = canvas.offsetHeight;
+        if (!width || !height || (width === w && height === h)) return;
+        for (const drop of drops) {
+          drop.x *= width / w;
+          drop.y *= height / h;
+        }
+        w = canvas.width = width;
+        h = canvas.height = height;
+      }).observe(canvas);
+    }
+
     function loop() {
       const density = window.FxQuality ? window.FxQuality.rainDensity() : 1;
-      if (density <= 0) {
+      if (document.hidden || density <= 0) {
         ctx.clearRect(0, 0, w, h);
         setTimeout(loop, 500);
         return;
@@ -1092,18 +696,19 @@
         </div>
         <h2>Ghi nhận thực địa (${s.clues.length} manh mối)</h2>
         <ul style="line-height:2;padding-left:20px;font-size:13px;color:#d2d9d1">
-          ${s.clues.map((c) => `<li><strong>${c}:</strong> Đã quan sát</li>`).join('')}
+          ${Object.values(D.scenes).flatMap(scene => scene.spots).filter(spot => s.clues.includes(spot.id)).map(spot => `<li>${spot.label}</li>`).join('')}
         </ul>
         <h3 style="margin-top:18px">Nguyên tắc sống còn:</h3>
         <p style="font-size:12px;color:#cbd5ce">1. Tính mạng con người là vô giá, không bao giờ quay lại vùng nguy hiểm lấy đồ đạc.<br>
-        2. Cầu tre dã chiến phải đi từng người một, giữ cự ly tối thiểu 3 mét, không nhìn xuống xoáy nước.<br>
-        3. Đoàn kết bọc lót, dìu dắt người yếu hơn.</p>
+        2. Gặp cầu hư hỏng thì dừng lại và báo cho người lớn.<br>
+        3. Ở cùng nhóm và để ý bạn cần giúp đỡ.</p>
       `;
       $('modal').hidden = false;
       $('close-journal').onclick = () => { $('modal').hidden = true; };
     };
 
     window.addEventListener('keydown', (e) => {
+      if (e.target.closest?.('button, a, select, input, textarea, summary')) return;
       if (!$('dialogue').hidden && (e.code === 'Space' || e.code === 'Enter')) {
         e.preventDefault();
         advanceDialogue();
@@ -1122,7 +727,9 @@
 
     $('stage').addEventListener('click', (e) => {
       if (!$('dialogue').hidden || !$('modal').hidden || !s.started) return;
-      const rect = $('stage').getBoundingClientRect();
+      const scene = window.MobileViewport?.sceneArea?.($('stage')) || $('stage');
+      if (!scene.contains(e.target) || e.target.closest('button')) return;
+      const rect = scene.getBoundingClientRect();
       const clickX = ((e.clientX - rect.left) / rect.width) * 100;
       s.position.x = Math.max(12, Math.min(88, clickX));
       render();
@@ -1131,7 +738,7 @@
 
   // Ngữ cảnh bộ điều khiển cảm ứng: chỉ hiện D-pad trong mini-game WASD.
   function syncControls() {
-    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden);
+    if (window.FxQuality) window.FxQuality.setPaused(!$('modal').hidden || !$('dialogue').hidden);
     if (!window.MobileControls || !window.MobileControls.setContext) return;
     if (!s.started) window.MobileControls.setContext('title');
     else if (!$('modal').hidden) window.MobileControls.setContext('modal');
@@ -1180,7 +787,7 @@
             if (!$('dialogue').hidden) {
               advanceDialogue();
             } else if ($('modal').hidden && s.started) {
-              const currentScene = data.scenes[s.scene];
+              const currentScene = D.scenes[s.scene];
               if (currentScene && currentScene.spots) {
                 let closestSpot = null;
                 let minDist = 30;

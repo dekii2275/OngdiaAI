@@ -204,7 +204,6 @@ h1 em { color: var(--gold); font-style: normal; }
 .primary:hover { background: #e7d2a7; }
 #intro button { margin-top: 12px; }
 #intro a { font-size: 12px; margin-top: 20px; }
-.intro-foot { margin-top: 32px; }
 
 #dialogue {
   position: absolute;
@@ -310,27 +309,60 @@ kbd {
 }
 .puzzle-cards { display: flex; flex-wrap: wrap; gap: 10px; }
 .puzzle-cards button { flex: 1 1 220px; font-size: 13px; text-align: left; }
-.match-row {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  align-items: center;
-  gap: 16px;
-  margin: 14px 0;
-  padding: 14px;
-  background: #0c1e22;
-  border: 1px solid var(--line);
-  font-size: 13px;
-}
-.match-row select {
-  font: 13px var(--font-ui, sans-serif);
-  width: 100%;
-  padding: 10px;
-  background: #1b3236;
-  color: #eee9db;
-  border: 1px solid #d5bd8760;
-  border-radius: 4px;
-}
 #puzzle-feedback { min-height: 25px; color: var(--gold) !important; font-size: 13px; }
+#close-puzzle, #close-ch3-debrief, #ch3-close-talk { margin-left: auto; min-width: 44px; min-height: 44px; padding: 0; }
+#puzzle-hint { border-left: 2px solid var(--gold); padding-left: 12px; }
+#puzzle-body + #puzzle-feedback:empty { margin: 0; min-height: 0; }
+.puzzle-cards button[aria-pressed="true"], .observation-cards button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #263d3e;
+}
+.observation-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.observation-cards button {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px;
+  text-align: center;
+  line-height: 1.4;
+}
+.observation-cards img {
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+  display: block;
+}
+.puzzle-choices {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.puzzle-choices legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.puzzle-choices label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.puzzle-choices input { flex: none; accent-color: var(--gold); }
+.puzzle-choices label:has(:checked), .puzzle-choices label:focus-within { border-color: var(--gold); }
+.ch3-optional { margin-top: 16px; }
+.ch3-optional summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.ch3-optional summary::before { content: '▸'; margin-right: 8px; }
+.ch3-optional[open] summary::before { content: '▾'; }
+.ch3-optional textarea { display: block; width: 100%; padding: 10px; font: inherit; }
 
 @media (max-width: 760px) {
   header { height: 76px; padding: 0 16px; }
@@ -341,7 +373,8 @@ kbd {
   .teacher { height: 162px !important; left: -40px; }
   .girl { left: 42px; }
   #panel { padding: 20px; }
-  .match-row { grid-template-columns: 1fr; gap: 8px; }
+  .puzzle-slots { grid-template-columns: 1fr; gap: 6px; }
+  .puzzle-slots li { min-height: 44px; padding: 8px; }
 }
 
 /* Screen Shake FX */
@@ -362,53 +395,6 @@ kbd {
   animation: screen-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* Mudflow & Debrief Badges */
-.mudflow-lane {
-  position: relative;
-  height: 60px;
-  background: linear-gradient(180deg, #2b1b11 0%, #170f0a 100%);
-  border: 2px solid #6b4d37;
-  border-radius: 4px;
-  overflow: hidden;
-  margin: 12px 0;
-}
-.mud-sink {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  background: rgba(180, 50, 30, 0.35);
-  border-left: 1px dashed rgba(220, 80, 50, 0.6);
-  border-right: 1px dashed rgba(220, 80, 50, 0.6);
-}
-.stone-ridge {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  background: rgba(82, 196, 26, 0.22);
-  border-left: 2px solid rgba(82, 196, 26, 0.6);
-  border-right: 2px solid rgba(82, 196, 26, 0.6);
-}
-.probe-marker {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 24px;
-  transition: left 0.06s linear;
-  pointer-events: none;
-}
-.badge-pass {
-  border-left: 3px solid #52c41a;
-  background: #142920;
-  padding: 14px 18px;
-  margin: 12px 0;
-  border-radius: 4px;
-}
-.badge-pass b {
-  color: #52c41a;
-  font-size: 16px;
-  display: block;
-  margin-bottom: 6px;
-}
 /* Pre-JS default for the first scene on phones; JS (AssetPath.bg) takes over on render. */
 @media (max-width: 900px) {
   #landscape {
