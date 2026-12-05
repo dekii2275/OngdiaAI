@@ -28,3 +28,5 @@ Thumbs.db
 .superpowers/
 Docs/
 .env
+.vercel
+.env*
