@@ -88,6 +88,31 @@ npm start
 ```
 Mở trình duyệt truy cập: `http://localhost:4173`
 
+### Chatbot Cô Thảo
+
+Bấm **Hỏi cô** ở thanh trên của mỗi chương hoặc mở `/web/index.html?chat=thao`. Chat lưu các lượt trong trang đang mở. Khi mất kết nối, giao diện trả lời bằng gợi ý có sẵn theo chương.
+
+`POST /api/v1/teacher-chat/messages` nhận JSON và trả về một lượt trả lời. Máy chủ dùng `GEMINI_API_KEY` và `GEMINI_MODEL` từ cấu hình hiện có.
+
+```json
+{
+  "message": "Em nên quan sát gì ở cây cầu?",
+  "context": { "chapter": 2, "scene": "suspension" },
+  "history": []
+}
+```
+
+`message` là chuỗi bắt buộc, tối đa 400 ký tự. `context` và `history` là tùy chọn. `chapter` nhận số 1–5 hoặc chuỗi `"after-rain"`. Nếu gửi `scene`, dùng ID cảnh thuộc chương tương ứng. `history` nhận tối đa 6 lượt theo thứ tự thời gian, mỗi lượt có `role` là `user` hoặc `assistant` và trường `text`.
+
+```json
+{
+  "reply": { "role": "assistant", "text": "Em hãy kể cho cô nghe em thấy dấu hiệu gì ở cây cầu nhé." },
+  "mode": "guide"
+}
+```
+
+`mode` là `ai` nếu dùng Gemini hoặc `guide` nếu máy chủ dùng gợi ý có sẵn. API trả `400` cho JSON hoặc dữ liệu sai định dạng, `405` cho phương thức chưa hỗ trợ, `413` khi nội dung vượt 20 KiB và `415` nếu thiếu `Content-Type: application/json`. Máy chủ không lưu cuộc trò chuyện. Khi chạy trên hai tên miền, cấu hình `ALLOWED_ORIGIN` ở máy chủ và địa chỉ API trong `web/js/api-config.js`.
+
 ---
 
 **Quy tắc phát hành:** tăng `VERSION` trong `web/service-worker.js` mỗi lần phát hành thay đổi trong `web/`, để người chơi nhận bản mới và cache cũ bị xóa.

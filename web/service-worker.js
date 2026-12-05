@@ -4,7 +4,7 @@
  *
  * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const VERSION = '2026.12.16';
+const VERSION = '2026.12.17';
 const SHELL_CACHE = `ongdia-shell-${VERSION}`;
 const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
 const MAX_ASSET_ENTRIES = 150;
@@ -27,6 +27,7 @@ const APP_SHELL_FILES = [
   './mobile-controls.css',
   './voice-input.css',
   './radio-ai.css',
+  './teacher-chat.css',
   './evacuation-map.css',
   './manifest.json',
   './assets/fonts/BeVietnamPro-Regular.woff2',
@@ -65,6 +66,8 @@ const APP_SHELL_FILES = [
   './js/chapter05-data.js',
   './js/chapter05-puzzles.js',
   './js/radio-ai.js',
+  './js/teacher-chat-guide.js',
+  './js/teacher-chat.js',
   './js/sau-con-mua-ambient.js',
   './js/sau-con-mua-loader.js',
   './js/sau-con-mua-engine.js',

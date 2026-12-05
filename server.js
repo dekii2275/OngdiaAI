@@ -4,6 +4,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { selectNpcReply } = require('./server/ai-bridge.js');
 const { handleRadioChat } = require('./server/radio-ai-handler.js');
+const { handleTeacherChat } = require('./server/teacher-chat.js');
 const { 
   handleChapterDebrief, 
   handleBridgeBlueprint, 
@@ -137,6 +138,8 @@ const server = http.createServer((req, res) => {
       }
     }
   }
+
+  if (pathname === '/api/v1/teacher-chat/messages') return handleTeacherChat(req, res);
 
   // API Route: Sau Con Mua NPC Reply
   if (req.method === 'POST' && pathname === '/api/sau-con-mua/npc-reply') {

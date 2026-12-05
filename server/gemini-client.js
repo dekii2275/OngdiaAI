@@ -1,28 +1,31 @@
 'use strict';
 const { getGeminiConfig } = require('./env-loader.js');
 
-async function callGeminiApi(systemPrompt, userText) {
+async function callGeminiApi(systemPrompt, userText, { signal, maxOutputTokens } = {}) {
   const { apiKey, model } = getGeminiConfig();
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured');
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const payload = {
+    systemInstruction: { parts: [{ text: systemPrompt }] },
     contents: [
       {
         role: 'user',
-        parts: [{ text: `${systemPrompt}\n\nLời của người chơi: "${userText}"` }]
+        parts: [{ text: userText }]
       }
     ],
     generationConfig: {
       responseMimeType: 'application/json',
-      temperature: 0.1
+      temperature: 0.1,
+      maxOutputTokens
     }
   };
 
   const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify(payload),
+    signal
   });
 
   if (!res.ok) {
