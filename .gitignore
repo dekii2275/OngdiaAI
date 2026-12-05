@@ -21,6 +21,8 @@
 .DS_Store
 Thumbs.db
 /node_modules/
+/public/
+.vercel/
 /tmp/
 .agent/
 .superpowers/
