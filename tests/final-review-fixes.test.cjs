@@ -43,17 +43,13 @@ test('AssetPath.bg không đổi biến thể -m và giữ query/hash', () => {
   delete global.window;
 });
 
-test('Mỗi chương đặt aria-pressed cho nút #sound và #voice-toggle', () => {
+test('Nút âm thanh các Chương 02–05 có tên và trạng thái truy cập', () => {
   for (const n of [2, 3, 4, 5]) {
-    const src = read(`js/chapter0${n}.js`);
     const html = read(`chapter0${n}.html`);
     assert.match(html, /id="sound"[^>]*aria-label="[^"]+"/, `chapter0${n}.html: #sound có aria-label tĩnh`);
-    assert.match(html, /id="voice-toggle"[^>]*aria-label="[^"]+"/, `chapter0${n}.html: #voice-toggle có aria-label tĩnh`);
-    assert.match(src, /voiceBtn\.setAttribute\('aria-pressed'/, `chapter0${n}.js thiếu aria-pressed cho #voice-toggle`);
-  }
-  for (const n of [2, 4]) {
-    assert.match(read(`js/chapter0${n}.js`), /setAttribute\('aria-pressed'[^;]*\)/);
   }
   assert.match(read('js/chapter02.js'), /\$\('sound'\)\.setAttribute\('aria-pressed'/);
-  assert.match(read('js/chapter04.js'), /soundBtn\.setAttribute\('aria-pressed'/);
+  assert.match(read('js/chapter03.js'), /soundButton\.setAttribute\('aria-pressed'/);
+  for (const n of [4, 5]) assert.match(read(`js/chapter0${n}.js`), /bindToggle\(\$\('sound'\)\)/);
+  assert.match(read('js/audio.js'), /button\.setAttribute\('aria-pressed'/);
 });

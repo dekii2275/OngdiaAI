@@ -9,10 +9,11 @@
       name: 'Dốc đá mở đầu sườn đồi',
       art: 'ridge_entry',
       position: 'left center',
+      walk: [56, 88],
       links: ['crack_zone'],
       spots: [
-        clue('rain_surge', 'Mưa xối xả trên sườn', 25, 60, 'Bạn', 'Mưa mỗi lúc một nặng hạt, rãnh thoát nước tự nhiên bên đường đã bắt đầu quá tải.'),
-        clue('pebble_slide', 'Đá nhỏ lăn', 52, 68, 'Mạnh', 'Có tiếng đá nhỏ lăn từ trên dốc. Dừng lại cùng cô Thảo.'),
+        clue('rain_surge', 'Mưa xối xả trên sườn', 88, 68, 'Bạn', 'Mưa mỗi lúc một nặng hạt. Nước mưa đang chảy dọc mép đường đá.'),
+        clue('pebble_slide', 'Đá nhỏ lăn', 60, 75, 'Mạnh', 'Có tiếng đá nhỏ lăn từ trên dốc. Dừng lại cùng cô Thảo.'),
         { id: 'puzzle-ridge_entry', label: 'Gọi bộ đàm', x: 74, y: 55, type: 'puzzle', puzzle: 'ridge_entry' },
         exit('to-crack_zone', 'Tới sườn đồi', 'crack_zone', 86, 70)
       ]
@@ -23,9 +24,9 @@
       position: 'center center',
       links: ['ridge_entry', 'mudflow_bend'],
       spots: [
-        clue('crack_depth', 'Đất nứt', 28, 65, 'Bạn', 'Một vết nứt cắt ngang mặt đất.'),
-        clue('tilted_bamboo', 'Cây nghiêng', 50, 45, 'Duyên', 'Cây nghiêng hẳn về phía thấp, rễ lộ ra.'),
-        clue('mud_seep', 'Nước đục', 70, 62, 'Thảo', 'Nước kéo theo bùn đất chảy xuống dốc.'),
+        clue('crack_depth', 'Đất nứt', 32, 70, 'Bạn', 'Một vết nứt cắt ngang mặt đất.'),
+        clue('tilted_bamboo', 'Cây nghiêng', 51, 39, 'Duyên', 'Cây nghiêng hẳn về phía thấp, rễ lộ ra.'),
+        clue('mud_seep', 'Nước đục', 74, 60, 'Thảo', 'Nước kéo theo bùn đất chảy xuống dốc.'),
         { id: 'radio-crack', label: 'Gọi trưởng làng', x: 42, y: 78, type: 'radio_call' },
         { id: 'puzzle-crack_zone', label: 'Xem ảnh và báo cô', x: 80, y: 51, type: 'puzzle', puzzle: 'crack_zone' },
         exit('to-mudflow_bend', 'Tới khúc cua', 'mudflow_bend', 88, 75),
@@ -38,8 +39,8 @@
       position: 'center center',
       links: ['crack_zone', 'boulder_pass'],
       spots: [
-        clue('turbid_water', 'Dòng bùn cuộn xoáy', 30, 66, 'Duyên', 'Nước suối đỏ quạch như gạch nung, có cả cành cây to bị cuốn trôi.'),
-        clue('slope_culvert', 'Miệng cống bị nghẽn', 55, 52, 'Mạnh', 'Miệng cống bị rác và đá chèn kín, nước bắt đầu tràn ngược qua mặt đường!'),
+        clue('turbid_water', 'Nước đục mang theo cành cây', 21, 68, 'Duyên', 'Nước suối đục đỏ và cuốn theo cả cành cây to.'),
+        clue('slope_culvert', 'Miệng cống bị nghẽn', 54, 54, 'Mạnh', 'Miệng cống bị rác và đá chèn kín. Nước đang dâng sát mép đường!'),
         clue('sound_rumble', 'Rung chuyển trong đất', 72, 70, 'Bạn', 'Có tiếng ục ục rung nhẹ dưới chân. Lòng đất đang dịch chuyển.'),
         { id: 'puzzle-mudflow_bend', label: 'Chọn cách xử lý', x: 82, y: 52, type: 'puzzle', puzzle: 'mudflow_bend' },
         exit('to-boulder_pass', 'Tới hẻm đá', 'boulder_pass', 88, 76),
@@ -53,7 +54,7 @@
       links: ['mudflow_bend'],
       spots: [
         clue('blocked_path', 'Đá tảng chắn lối chính', 35, 62, 'Mạnh', 'Khối đá này nặng hàng tấn vừa rơi xuống chắn ngang đường chính. Không trèo qua đá trơn!'),
-        clue('detour_ridge', 'Lối vòng', 65, 50, 'Thảo', 'Bác Minh Anh đã kiểm tra lối vòng. Cả nhóm chờ cô dẫn đi.'),
+        clue('detour_ridge', 'Lối vòng', 72, 48, 'Thảo', 'Bác Minh Anh đã kiểm tra lối vòng. Cả nhóm chờ cô dẫn đi.'),
         { id: 'puzzle-boulder_pass', label: 'Tìm đường vòng', x: 80, y: 65, type: 'puzzle', puzzle: 'boulder_pass' },
         { id: 'finish-ch03', to: 'chapter04', label: 'Ôn nhanh và đi tiếp', x: 87, y: 84, type: 'chapter_advance' },
         exit('back-mudflow_bend', 'Quay lại khúc cua bùn', 'mudflow_bend', 12, 85)
@@ -80,7 +81,7 @@
       sound: false,
       minhAnhReported: false,
       manhDissuaded: false,
-      position: { x: 20, y: 85 }
+      position: { x: 68, y: 85 }
     };
   }
 

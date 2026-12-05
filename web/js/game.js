@@ -3,24 +3,28 @@
   const $ = id => document.getElementById(id);
   const Model = window.SceneModel, Story = window.SceneStory, Navigation = window.SceneNavigation;
   const SAVE_KEY = 'ongdia.scene1.v1';
-  const chapterActions = [...$('chapter-actions').querySelectorAll('button')];
+  const compactViewport = window.matchMedia('(max-width: 650px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)');
+  const chapterActions = [...$('chapter-actions').querySelectorAll('[data-chapter-action]')];
   const stageActions = { explore: ['duyen'], puzzle: ['poster', 'locker', 'door'], hallway: ['follow'] };
+  const actionIcons = { duyen: 'talk', poster: 'map', locker: 'locker', door: 'door', follow: 'door' };
   let state = Model.fresh(), saved = null, active = false, modal = null, routeHighlight = -1;
   let toastTimer, target = null, moveDirty = false, lastTime = 0, elapsedCarry = 0;
-  let hoveredSpot = null, facing = 1, walkTime = 0, cameraX = 50, playerWalking = false;
+  let hoveredSpot = null, cameraX = 50;
   let npcLocation = 'exterior';
   const npcPositions = { duyen: { x: 66, y: 77 }, thao: { x: 86, y: 72 } };
   const held = new Set(), assets = {};
   const Characters = window.SceneCharacters;
+  const actorIds = { player: 'boy', duyen: 'girl', thao: 'teacher' };
+  const gaits = Object.fromEntries(Object.entries(actorIds).map(([id, character]) => [id, Characters.createGait(character)]));
   const sound = new window.SceneAudio();
   const roles = { 'Bạn': 'HỌC SINH LỚP 4B', 'Duyên': 'BẠN CÙNG LỚP', 'Thảo': 'CÔ GIÁO', 'Minh Anh': 'TRƯỞNG LÀNG · BỘ ĐÀM', 'Mạnh': 'BÁC CÔNG NHÂN · BỘ ĐÀM', 'Loa trường': 'THÔNG BÁO KHẨN', 'Câu chuyện': 'CƠN MƯA LỚN' };
   const spots = [
     { id: 'window', name: 'Cửa sổ', x: 1, y: 22, w: 27, h: 31, floor: 46, floorY: 74 },
-    { id: 'clock', name: 'Đồng hồ', x: 50.5, y: 5, w: 7, h: 11, floor: 54, floorY: 70 },
+    { id: 'clock', name: 'Đồng hồ', x: 50.5, y: 5, w: 7, h: 10, floor: 54, floorY: 70 },
     { id: 'duty', name: 'Bảng trực nhật', x: 39, y: 23, w: 8, h: 8, floor: 49, floorY: 72 },
     { id: 'vietnam', name: 'Bản đồ Việt Nam', x: 65, y: 27, w: 5, h: 12, floor: 66, floorY: 71 },
-    { id: 'timetable', name: 'Thời khóa biểu', x: 72, y: 18, w: 8.5, h: 15, floor: 76, floorY: 68 },
-    { id: 'poster', name: 'Sơ đồ sơ tán', x: 84.5, y: 16, w: 6.5, h: 21, floor: 84, floorY: 68 },
+    { id: 'timetable', name: 'Thời khóa biểu', x: 71, y: 18, w: 9, h: 15, floor: 76, floorY: 68 },
+    { id: 'poster', name: 'Sơ đồ sơ tán', x: 84.5, y: 13, w: 5.5, h: 14, floor: 84, floorY: 68 },
     { id: 'locker', name: 'Tủ của Duyên', x: 71.5, y: 35, w: 14, h: 27, floor: 78, floorY: 71 },
     { id: 'door', name: 'Cửa lớp', x: 91, y: 20, w: 8, h: 42, floor: 86, floorY: 67 },
     { id: 'duyen', name: 'Duyên', x: 62, y: 47, w: 8, h: 31, floor: 60, floorY: 80 }
@@ -34,13 +38,18 @@
   function actorObstacles() {
     return ['duyen', 'thao'].filter(id => !$(id).hidden).map(id => npcPositions[id]).filter(position => Math.hypot((state.player.x - position.x) / 2.4, (state.player.y - position.y) / 1.7) >= 1);
   }
+  function actorSpot(id, position) {
+    const height = Characters.heightAt(state.location, actorIds[id], position.y);
+    return { x: position.x - 4, y: position.y - height, w: 8, h: height };
+  }
   function currentSpots() {
+    if (state.location === 'exterior') return [];
     if (state.location === 'hallway') return [
-      { id: 'follow', name: 'Cô Thảo', x: npcPositions.thao.x - 4, y: 44, w: 8, h: 33, floor: state.escortX - 7, floorY: 82 },
+      { id: 'follow', name: 'Cô Thảo', ...actorSpot('thao', npcPositions.thao), floor: state.escortX - 7, floorY: 82 },
       { id: 'back', name: 'Cửa lớp', x: 1, y: 20, w: 13, h: 45, floor: 17, floorY: 78 },
       { id: 'east', name: 'Lối phía đông bị chặn', x: 88, y: 25, w: 11, h: 44, floor: 84, floorY: 79 }
     ];
-    return spots.map(spot => spot.id === 'duyen' ? { ...spot, x: npcPositions.duyen.x - 3.5, y: npcPositions.duyen.y - 29, floor: npcPositions.duyen.x - 6, floorY: npcPositions.duyen.y + 4 } : spot);
+    return spots.map(spot => spot.id === 'duyen' ? { ...spot, ...actorSpot('duyen', npcPositions.duyen), floor: npcPositions.duyen.x - 6, floorY: npcPositions.duyen.y + 4 } : spot);
   }
   function readSave() {
     try {
@@ -65,14 +74,22 @@
   }
   function dispatch(action, renderNow = true) { state = Model.step(state, action); save(); if (renderNow) render(); }
   function toast(text) { clearTimeout(toastTimer); $('toast').textContent = text; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3800); }
+  function primaryAction() {
+    if (state.phase === 'puzzle') return state.RouteUnderstood ? 'locker' : 'poster';
+    return stageActions[state.phase]?.[0];
+  }
+  function setToolsOpen(open) {
+    $('chapter-play').classList.toggle('tools-open', open);
+    $('chapter-more').setAttribute('aria-expanded', String(open));
+  }
   function syncControls() {
     const available = canMove() ? stageActions[state.phase] : [];
     $('chapter-actions').hidden = !available.length;
-    const nextPuzzleAction = state.RouteUnderstood ? 'locker' : 'poster';
+    const primary = primaryAction();
     for (const button of chapterActions) {
       const action = button.dataset.chapterAction;
       button.hidden = !available.includes(action);
-      if (action === 'poster' || action === 'locker') button.classList.toggle('primary', action === nextPuzzleAction);
+      button.classList.toggle('primary', action === primary);
     }
     if (window.FxQuality) window.FxQuality.setPaused(!!modal || !!state.dialogue);
     if (!window.MobileControls || !window.MobileControls.setContext) return;
@@ -86,8 +103,9 @@
       .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
   }
   function showPanel(type, html, closable = true, wide = false) {
+    const previousFocus = modal?.previousFocus || document.activeElement;
     modal?.cleanup?.();
-    stopWalking(); modal = { type, closable, previousFocus: document.activeElement };
+    stopWalking(); modal = { type, closable, previousFocus };
     $('overlay').dataset.panel = type;
     $('panel').className = 'panel' + (wide ? ' wide' : '');
     $('panel').innerHTML = (closable ? '<button class="close" aria-label="Đóng">×</button>' : '') + html;
@@ -98,7 +116,7 @@
     const opened = modal;
     requestAnimationFrame(() => {
       if (modal !== opened) return;
-      const first = type === 'route' ? $('route-start') : panelControls().find(control => !control.classList.contains('close'));
+      const first = type === 'route' ? $('panel').querySelector('.map-actions .primary') : panelControls().find(control => !control.classList.contains('close'));
       (first || panelControls()[0])?.focus({ preventScroll: true });
     });
   }
@@ -107,8 +125,10 @@
     const previousFocus = modal?.previousFocus;
     modal?.cleanup?.();
     modal = null; $('overlay').hidden = true; $('panel').innerHTML = '';
-    if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     render();
+    const returnFocus = previousFocus?.isConnected ? previousFocus :
+      previousFocus?.dataset.spot && [...$('hotspots').children].find(spot => spot.dataset.spot === previousFocus.dataset.spot);
+    returnFocus?.focus?.({ preventScroll: true });
   }
   function forceClosePanel() { modal?.cleanup?.(); modal = null; $('overlay').hidden = true; $('panel').innerHTML = ''; syncControls(); }
   function setDialogue(id) { stopWalking(); forceClosePanel(); dispatch({ type: 'DIALOGUE', id }); playLine(); }
@@ -118,9 +138,6 @@
     if (line.location) dispatch({ type: 'LOCATION', location: line.location }, false);
     if (line.sfx) sound.play(line.sfx);
     if (line.flash && !state.settings.reducedMotion) { $('lightning').classList.remove('flash'); void $('lightning').offsetWidth; $('lightning').classList.add('flash'); }
-    if (window.VoiceTTS?.isEnabled?.()) {
-      window.VoiceTTS.speak(line.speaker, line.text);
-    }
     render();
   }
   function currentLine() { return state.dialogue ? Story[state.dialogue.id]?.[state.dialogue.index] : null; }
@@ -180,11 +197,11 @@
       <div class="prop wall-poster evac"><b>SƠ ĐỒ<br>SƠ TÁN</b><svg viewBox="0 0 35 45" width="85%" height="60%"><path d="M5 40 V26 H18 V10 H30" stroke="#668673" stroke-width="2" fill="none"/><circle cx="5" cy="40" r="2" fill="#b4934f"/><circle cx="30" cy="10" r="2" fill="#b4934f"/></svg>4B</div>
       ${state.LockerOpened ? '<div class="prop locker-light"></div>' : ''}`;
     else if (state.location === 'hallway') $('props').innerHTML = `
-      <div class="prop east-sign">LỐI PHÍA ĐÔNG · KHÔNG ĐI QUA</div>
-      <div class="prop hallway-puddle puddle-1" style="left:40%;top:77%;width:13%;height:8%;border-radius:50%;background:rgba(90,140,160,0.35);box-shadow:0 0 10px rgba(100,160,180,0.4);border:1px solid rgba(180,220,240,0.4);pointer-events:none"></div>
-      <div class="prop hallway-puddle puddle-2" style="left:63%;top:79%;width:11%;height:7%;border-radius:50%;background:rgba(90,140,160,0.32);box-shadow:0 0 8px rgba(100,160,180,0.35);border:1px solid rgba(180,220,240,0.3);pointer-events:none"></div>
-      <div class="prop hallway-obstacle pot" style="left:52%;top:71%;font-size:18px;pointer-events:none">🪴⚠️ <small style="font-size:9px;color:#f0ad4e;background:#142925cc;padding:2px 4px;border-radius:3px">Chậu cây ngã</small></div>
-      <div class="prop hallway-runner" style="left:15%;top:82%;width:70%;height:5%;background:repeating-linear-gradient(90deg,rgba(197,167,107,0.25) 0 20px,transparent 20px 30px);border-top:1px dashed rgba(197,167,107,0.4);pointer-events:none"><span style="font-size:8px;color:#c5a76b;padding-left:8px">GỜ THẢM KHÔ AN TOÀN (DÙNG WASD DI CHUYỂN BÁM THEO CÔ THẢO)</span></div>`;
+      <div class="prop east-sign">LỐI ĐÔNG ĐANG CHẶN</div>
+      <div class="prop hallway-runner"></div>
+      <div class="prop hallway-puddle puddle-1"></div>
+      <div class="prop hallway-puddle puddle-2"></div>
+      <img class="prop hallway-obstacle" src="assets/hallway-pot.webp" alt="">`;
     else $('props').innerHTML = '';
   }
   function renderSpots() {
@@ -192,13 +209,25 @@
     $('hotspots').innerHTML = '';
     if (!active || state.dialogue || modal || !['explore', 'puzzle', 'hallway'].includes(state.phase)) return;
     const list = currentSpots();
+    const available = stageActions[state.phase];
+    const primary = primaryAction();
     for (const spot of list) {
       const button = document.createElement('button'); button.className = 'hotspot'; button.dataset.spot = spot.id;
       button.style.cssText = `left:${spot.x}%;top:${spot.y}%;width:${spot.w}%;height:${spot.h}%`;
       button.setAttribute('aria-label', spot.name);
       button.dataset.action = ['duyen', 'follow'].includes(spot.id) ? 'talk' : 'inspect';
       const label = document.createElement('span'); label.className = 'hotspot-label';
-      label.textContent = state.visited.includes(spot.id) ? spot.name : ['duyen', 'follow'].includes(spot.id) ? 'Nói chuyện' : 'Quan sát'; button.append(label);
+      label.textContent = available.includes(spot.id) || state.visited.includes(spot.id) ? spot.name : ['duyen', 'follow'].includes(spot.id) ? 'Nói chuyện' : 'Quan sát';
+      button.append(label);
+      if (available.includes(spot.id)) {
+        const marker = document.createElement('span');
+        marker.className = 'interaction-icon scene-interaction-icon';
+        marker.dataset.icon = actionIcons[spot.id];
+        marker.setAttribute('aria-hidden', 'true');
+        button.classList.add('has-interaction-icon');
+        if (spot.id === primary) button.classList.add('is-next-interaction');
+        button.append(marker);
+      }
       button.onpointerenter = () => { hoveredSpot = spot.id; };
       button.onpointerleave = () => { hoveredSpot = null; };
       if (spot.id === 'poster' && state.HintLevel >= 2 && !state.ClueBoardFound) button.classList.add('subtle-hint');
@@ -206,36 +235,56 @@
       $('hotspots').append(button);
     }
   }
+  const cameraHalfWidth = () => $('stage').clientWidth / $('world').clientWidth * 50;
+  const portraitCamera = () => window.MobileViewport?.sceneCamera($('stage'));
+
   function renderCharacters() {
     const inside = state.location !== 'exterior';
     $('player').hidden = !inside; $('duyen').hidden = !inside;
     $('thao').hidden = !inside || !['teacher', 'rules', 'radio', 'hallway', 'finale', 'complete'].includes(state.phase);
-    const hallway = state.location === 'hallway';
-    const mobile = window.matchMedia('(max-width: 650px)').matches;
-    const halfViewport = $('stage').clientWidth / 750 * 50;
-    $('world').style.transform = mobile ? `translateX(-${cameraX}%)` : '';
+    const halfViewport = cameraHalfWidth();
+    const camera = Math.max(halfViewport, Math.min(100 - halfViewport, cameraX));
+    $('world').style.transform = compactViewport.matches && !portraitCamera()?.enabled() ? `translateX(-${camera}%)` : '';
     const goals = npcGoals();
-    if (npcLocation !== state.location) { Object.assign(npcPositions.duyen, goals.duyen); Object.assign(npcPositions.thao, goals.thao); npcLocation = state.location; cameraX = Math.max(halfViewport, Math.min(100 - halfViewport, state.player.x)); }
-    for (const [id, position] of [['player', state.player], ['duyen', npcPositions.duyen], ['thao', npcPositions.thao]]) {
-      const element = $(id), depth = .73 + (position.y - 66) * .012;
-      element.style.left = position.x + '%'; element.style.top = position.y + '%';
-      const characterId = { player: 'boy', duyen: 'girl', thao: 'teacher' }[id];
-      element.style.height = Characters.cast[characterId].height * depth + '%';
-      element.style.zIndex = Math.round(position.y * 10);
-      const shadow = $(id + '-shadow'); shadow.hidden = element.hidden;
-      shadow.style.left = position.x + '%'; shadow.style.top = position.y + '%'; shadow.style.width = (id === 'thao' ? 5 : 4) * depth + '%';
-      const movingNpc = id !== 'player' && Math.hypot(position.x - goals[id].x, position.y - goals[id].y) > .2;
-      if (id !== 'player') element.classList.toggle('walking', movingNpc && !state.settings.reducedMotion);
+    if (npcLocation !== state.location) {
+      Object.assign(npcPositions.duyen, goals.duyen);
+      Object.assign(npcPositions.thao, goals.thao);
+      for (const id of Object.keys(gaits)) gaits[id] = Characters.createGait(actorIds[id]);
+      npcLocation = state.location;
+      cameraX = Math.max(halfViewport, Math.min(100 - halfViewport, state.player.x));
+      const companionOffset = state.location === 'classroom'
+        ? Math.max(-9, Math.min(9, (goals.duyen.x - state.player.x) / 2))
+        : 0;
+      portraitCamera()?.focusAt((state.player.x + companionOffset) / 100);
     }
-    const playerPose = playerWalking ? 'walk-' + (Math.floor(walkTime / .24) % 2 + 1) : 'idle';
-    drawSprite('player', 'boy', playerPose, facing < 0);
-    drawSprite('duyen', 'girl', state.LockerOpened ? 'bear' : 'idle');
-    drawSprite('thao', 'teacher', 'idle');
+    for (const [id, position] of [['player', state.player], ['duyen', npcPositions.duyen], ['thao', npcPositions.thao]]) {
+      const element = $(id);
+      if (element.hidden) { $(id + '-shadow').hidden = true; continue; }
+      const characterId = actorIds[id];
+      const height = Characters.heightAt(state.location, characterId, position.y);
+      Characters.placeActor(element, state.location, characterId, position);
+      element.style.zIndex = Math.round(position.y * 10);
+      const shadow = $(id + '-shadow'); shadow.hidden = false;
+      shadow.style.left = position.x + '%'; shadow.style.top = position.y + '%';
+      const gait = gaits[id];
+      const spread = .86 + Math.abs(Math.cos(gait.cycle * Math.PI * 2)) * gait.weight * .19;
+      shadow.style.width = height * .25 * spread + '%';
+      shadow.style.height = height * (.052 + gait.weight * .003) + '%';
+      const bear = id === 'duyen' && state.LockerOpened;
+      const flip = element.dataset.facing === (id === 'player' ? 'left' : 'right');
+      drawSprite(id, characterId, Characters.gaitPose(gait, bear), flip, bear);
+      Characters.applyGait(element, gait);
+    }
   }
   function render() {
     document.body.classList.toggle('reduced-motion', state.settings.reducedMotion);
     $('chapter-play').classList.toggle('is-playing', active);
-    $('world').className = 'world ' + state.location + (state.settings.showSpots ? ' show-spots' : '') + (state.LockerOpened ? ' locker-open' : '');
+    portraitCamera()?.setActive(active);
+    const world = $('world');
+    world.classList.remove('exterior', 'classroom', 'hallway');
+    world.classList.add(state.location);
+    world.classList.toggle('show-spots', state.settings.showSpots);
+    world.classList.toggle('locker-open', state.LockerOpened);
     $('title-screen').hidden = active; $('hud').hidden = !active || state.phase === 'intro' || state.phase === 'complete';
     $('safe-card').hidden = state.phase !== 'puzzle';
     const objectives = { explore: 'Nói chuyện với Duyên.', choice: 'Cùng Duyên đưa ra quyết định.', puzzle: state.RouteUnderstood ? 'Thử bốn hướng trên khóa tủ.' : 'Xem sơ đồ sơ tán để tìm manh mối.', teacher: 'Chuẩn bị đi cùng cô Thảo.', rules: 'Ghi nhớ ba nguyên tắc sơ tán.', radio: 'Lắng nghe thông tin mới nhất.', hallway: 'Đi theo cô Thảo.', finale: 'Quan sát ngã rẽ và nghe hướng dẫn.' };
@@ -260,8 +309,7 @@
       $('world-caption').append(document.createTextNode('09:00'));
       const small = document.createElement('small'); small.textContent = 'GIỜ RA CHƠI'; $('world-caption').append(small);
     }
-    $('background').style.filter = state.location === 'exterior' ? 'brightness(.53) saturate(.65)' : `brightness(${.95 - Math.min(state.elapsed / 4200, .12)}) saturate(.86)`;
-    document.querySelectorAll('.foreground').forEach(layer => { layer.style.filter = $('background').style.filter; });
+    $('world').style.setProperty('--scene-light', state.location === 'exterior' ? 'brightness(.84) saturate(.89)' : `brightness(${.98 - Math.min(state.elapsed / 4200, .08)}) saturate(.93)`);
     renderProps(); renderSpots(); renderCharacters();
     sound.ambience(state.SafeTime, state.elapsed, state.phase);
     $('near-label').hidden = true;
@@ -388,9 +436,6 @@
       proceed.onclick = showInitialChoice;
       actions.append(proceed);
       replyBox.replaceChildren(speaker, document.createTextNode(replyText), actions);
-      if (window.VoiceTTS?.isEnabled?.()) {
-        window.VoiceTTS.speak('Duyên', replyText);
-      }
     };
   }
   function showLastChoice() {
@@ -405,24 +450,50 @@
   function leaveBear() { forceClosePanel(); dispatch({ type: 'LEAVE' }, false); playLine(); }
   function showLock() {
     if (state.phase !== 'puzzle' || state.SafeTime <= 0) return;
-    showPanel('lock', `<span class="eyebrow">ĐỒ VẬT / TỦ CỦA DUYÊN</span><h2>Khóa bốn hướng</h2><p>${state.ClueBoardFound ? 'Quan sát quy luật trong lớp. Ghi nhớ bốn hướng theo đúng thứ tự.' : 'Mình chưa biết quy luật. Có thể quan sát lớp học trước khi thử.'}</p><div id="lock-slots" class="lock-slots" aria-label="Bốn hướng đang nhập"></div><div class="direction-pad"><button data-direction="↑" aria-label="Hướng lên">↑</button><button data-direction="←" aria-label="Hướng trái">←</button><button id="pad-confirm" class="confirm-pad" aria-label="Xác nhận mã">●</button><button data-direction="→" aria-label="Hướng phải">→</button><button data-direction="↓" aria-label="Hướng xuống">↓</button></div><p id="lock-status" class="lock-status" aria-live="polite"></p><div class="button-row"><button id="clear-lock" class="secondary">Xóa</button><button id="submit-lock" class="primary">Xác nhận</button><button id="leave-lock" class="secondary">Rời đi</button></div><div class="note">Nhập sai mất một đơn vị thời gian chuẩn bị. Không có đếm ngược; hãy bình tĩnh suy nghĩ.</div>`);
+    showPanel('lock', `<header class="lock-heading">
+      <span class="interaction-icon" data-icon="locker" aria-hidden="true"></span>
+      <div><h2>Tủ của Duyên</h2><p>${state.RouteUnderstood ? 'Nhập bốn hướng theo tuyến trên sơ đồ.' : 'Xem sơ đồ sơ tán để tìm bốn hướng của mã khóa.'}</p></div>
+    </header>
+    <div class="locker-console">
+      <div class="locker-display">
+        <div class="locker-meta"><span>Mã bốn hướng</span><span>Còn ${state.SafeTime} lượt thử</span></div>
+        <div id="lock-slots" class="lock-slots" aria-label="Bốn hướng đang nhập"></div>
+      </div>
+      <div class="direction-pad" role="group" aria-label="Chọn hướng">
+        <button type="button" data-direction="↑" aria-label="Hướng lên">↑</button>
+        <button type="button" data-direction="←" aria-label="Hướng trái">←</button>
+        <button type="button" data-direction="→" aria-label="Hướng phải">→</button>
+        <button type="button" data-direction="↓" aria-label="Hướng xuống">↓</button>
+      </div>
+    </div>
+    <p id="lock-status" class="lock-status" aria-live="polite"></p>
+    <div class="lock-actions">
+      <button type="button" id="submit-lock" class="primary">Thử mở tủ</button>
+      <button type="button" id="clear-lock" class="secondary">Xóa mã</button>
+      <button type="button" id="leave-lock" class="text-button">Đi cùng cô</button>
+    </div>`);
     document.querySelectorAll('[data-direction]').forEach(button => { button.onclick = () => inputDirection(button.dataset.direction); });
     $('clear-lock').onclick = () => { dispatch({ type: 'CLEAR' }, false); updateLock(); sound.play('click'); };
-    $('submit-lock').onclick = submitLock; $('pad-confirm').onclick = submitLock; $('leave-lock').onclick = showLeaveConfirmation;
+    $('submit-lock').onclick = submitLock; $('leave-lock').onclick = showLeaveConfirmation;
     updateLock();
   }
   function inputDirection(value) { dispatch({ type: 'DIRECTION', value }, false); sound.play('click'); updateLock(); }
   function updateLock() {
     if (modal?.type !== 'lock') return;
-    $('lock-slots').innerHTML = Array.from({ length: 4 }, (_, i) => '<span>' + (state.lockInput[i] || '○') + '</span>').join('');
-    $('lock-status').textContent = state.lockInput.length === 4 ? 'Nhấn nút giữa hoặc Xác nhận để thử mã.' : 'Chọn đủ bốn hướng.';
-    $('submit-lock').disabled = state.lockInput.length !== 4; $('pad-confirm').disabled = state.lockInput.length !== 4;
+    const entered = state.lockInput.length;
+    $('lock-slots').innerHTML = Array.from({ length: 4 }, (_, i) => {
+      const direction = state.lockInput[i];
+      return `<span class="${direction ? 'has-direction' : i === entered ? 'is-next' : ''}">${direction || '–'}</span>`;
+    }).join('');
+    $('lock-status').textContent = entered === 4 ? 'Đã nhập đủ bốn hướng.' : `Đã nhập ${entered}/4 hướng.`;
+    $('submit-lock').disabled = entered !== 4;
+    $('clear-lock').disabled = entered === 0;
   }
   function submitLock() {
     if (state.lockInput.length !== 4) return;
     const previousTime = state.SafeTime;
     forceClosePanel(); dispatch({ type: 'SUBMIT' }, false);
-    if (state.SafeTime < previousTime && state.SafeTime > 0) { sound.play('wrong'); toast(`Chưa đúng. Còn ${state.SafeTime} đơn vị thời gian an toàn.`); }
+    if (state.SafeTime < previousTime && state.SafeTime > 0) { sound.play('wrong'); toast(`Mã chưa đúng. Còn ${state.SafeTime} lượt thử.`); }
     playLine();
   }
   function showRoute(hintFocus = false) {
@@ -564,9 +635,6 @@
 
     if (result.passed) {
       passDebrief();
-      if (window.VoiceTTS?.isEnabled?.()) {
-        window.VoiceTTS.speak('Thảo', result.feedback);
-      }
       toast('Chúc mừng! Con đã nhận được huy hiệu PASS CHƯƠNG 01!');
     } else {
       toast('Chưa đạt khảo hạch. Con hãy xem lại nhận xét và bổ sung câu trả lời.');
@@ -636,29 +704,28 @@
     $('back-title').onclick = () => { forceClosePanel(); active = false; updateJourneyTitle(); saved = readSave(); $('continue').hidden = !saved; state = Model.fresh(); render(); };
   }
   function showSettings() {
-    showPanel('settings', `<span class="eyebrow">CÀI ĐẶT & HƯỚNG DẪN</span><h2>Chơi theo nhịp của bạn</h2><p>WASD hoặc phím mũi tên: di chuyển. E: tương tác khi đứng gần. Bấm/chạm: khám phá đồ vật. Enter hoặc Space: đọc tiếp. Esc: đóng cửa sổ. I: túi đồ. J: sổ tay.</p><p>Không có đếm ngược thực. Ba chấm là thời gian chuẩn bị còn lại; chỉ mất một chấm khi xác nhận mã sai. Bỏ lại gấu vẫn hoàn thành scene.</p><div class="button-row"><button id="toggle-motion" class="secondary">${state.settings.reducedMotion ? 'Bật' : 'Giảm'} chuyển động</button><button id="toggle-spots" class="secondary">${state.settings.showSpots ? 'Ẩn' : 'Hiện'} vùng tương tác</button><button id="toggle-audio" class="secondary">${state.settings.sound ? 'Tắt' : 'Bật'} âm thanh</button><button id="toggle-voice" class="secondary">${window.VoiceTTS?.isEnabled?.() ? 'Tắt' : 'Bật'} giọng đọc AI</button></div><div class="note">Tiến trình được lưu tự động trên trình duyệt này. Nếu trình duyệt chặn lưu trữ, trò chơi vẫn chạy trong phiên hiện tại.</div>${active ? '<div class="button-row"><button id="return-title" class="secondary">Lưu và về màn hình đầu</button></div>' : ''}`);
+    showPanel('settings', `<span class="eyebrow">CÀI ĐẶT & HƯỚNG DẪN</span><h2>Chơi theo nhịp của bạn</h2><p>WASD hoặc phím mũi tên: di chuyển. E: tương tác khi đứng gần. Bấm/chạm: khám phá đồ vật. Enter hoặc Space: đọc tiếp. Esc: đóng cửa sổ. I: túi đồ. J: sổ tay.</p><p>Không có đếm ngược thực. Ba chấm là thời gian chuẩn bị còn lại; chỉ mất một chấm khi xác nhận mã sai. Bỏ lại gấu vẫn hoàn thành scene.</p><div class="button-row"><button id="toggle-motion" class="secondary">${state.settings.reducedMotion ? 'Bật' : 'Giảm'} chuyển động</button><button id="toggle-spots" class="secondary">${state.settings.showSpots ? 'Ẩn' : 'Hiện'} vùng tương tác</button><button id="toggle-audio" class="secondary">${state.settings.sound ? 'Tắt' : 'Bật'} âm thanh</button></div><div class="note">Tiến trình được lưu tự động trên trình duyệt này. Nếu trình duyệt chặn lưu trữ, trò chơi vẫn chạy trong phiên hiện tại.</div>${active ? '<div class="button-row"><button id="return-title" class="secondary">Lưu và về màn hình đầu</button></div>' : ''}`);
     $('toggle-motion').onclick = () => { dispatch({ type: 'SETTINGS', reducedMotion: !state.settings.reducedMotion }); showSettings(); };
     $('toggle-spots').onclick = () => { dispatch({ type: 'SETTINGS', showSpots: !state.settings.showSpots }); showSettings(); };
     $('toggle-audio').onclick = () => { toggleSound(); showSettings(); };
-    $('toggle-voice').onclick = () => { if (window.VoiceTTS) window.VoiceTTS.toggle(); showSettings(); };
     $('return-title')?.addEventListener('click', () => { save(); saved = readSave(); active = false; forceClosePanel(); $('continue').hidden = !saved; state = Model.fresh(); render(); });
   }
   function toggleSound() { dispatch({ type: 'SETTINGS', sound: !state.settings.sound }); sound.setEnabled(state.settings.sound); if (state.settings.sound) sound.start(); }
-  function drawSprite(id, characterId, pose = 'idle', flip = false) {
+  function drawSprite(id, characterId, pose = 'idle', flip = false, bear = false) {
     const character = Characters.cast[characterId], model = assets[characterId];
-    const image = model?.[pose] || model?.idle;
+    const image = model?.[pose] || model?.[bear ? 'bear' : 'idle'] || model?.idle;
     if (!image) return;
     const canvas = $(id);
     const renderKey = image.src + ':' + flip;
     if (canvas.dataset.model === renderKey) return;
-    canvas.width = 512; canvas.height = 768;
+    canvas.width = 384; canvas.height = 576;
     const ctx = canvas.getContext('2d');
     const alignment = character.alignment?.[pose] || character;
     const scale = canvas.height / (image.naturalHeight * (alignment.ground - alignment.crown));
     const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
     ctx.save();
     if (flip) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
-    // Draw the entire standalone PNG. Only empty outer padding extends off canvas.
+    // Keep the same shoe baseline when the frame changes.
     ctx.drawImage(image, (canvas.width - width) / 2, -image.naturalHeight * alignment.crown * scale, width, height);
     ctx.restore(); canvas.dataset.model = renderKey;
   }
@@ -673,9 +740,11 @@
     ctx.drawImage(image, (canvas.width - width) / 2, canvas.height - height, width, height);
   }
   async function loadAssets() {
+    const worldActors = Object.values(actorIds);
     const loads = Object.entries(Characters.castFor(['boy', 'girl', 'teacher', 'chief', 'worker'])).flatMap(([id, character]) => {
       assets[id] = {};
-      return Object.entries({ ...character.images, portrait: character.portrait }).map(async ([pose, filename]) => {
+      const poses = worldActors.includes(id) ? character.images : {};
+      return Object.entries({ ...poses, portrait: character.portrait }).map(async ([pose, filename]) => {
         const image = new Image(); image.src = filename;
         try { await image.decode(); assets[id][pose] = image; }
         catch { toast('Không tải được ảnh nhân vật ' + character.name + '. Hãy tải lại trang.'); }
@@ -709,9 +778,12 @@
       }
     }
     state = Model.step(state, { type: 'MOVE', x: candidate.x, y: candidate.y });
-    const moved = Math.hypot(state.player.x - previous.x, state.player.y - previous.y) > .001;
-    if (moved) { moveDirty = true; if (Math.abs(dx) > .1) facing = dx > 0 ? 1 : -1; }
-    return moved;
+    const distance = Math.hypot((state.player.x - previous.x) * 1.5, state.player.y - previous.y);
+    if (distance > .001) {
+      moveDirty = true;
+      Characters.faceHorizontal($('player'), previous.x, state.player.x);
+    }
+    return distance;
   }
   let rainWidth = 1000, rainHeight = 700;
   let rainWasVisible = false;
@@ -728,7 +800,7 @@
       if (elapsedCarry > 1) { state.elapsed += elapsedCarry; elapsedCarry = 0; sound.ambience(state.SafeTime, state.elapsed, state.phase); }
     }
     const rainDensity = window.FxQuality ? window.FxQuality.rainDensity() : 1;
-    const showRain = !state.settings.reducedMotion && rainDensity > 0;
+    const showRain = state.location === 'exterior' && !state.settings.reducedMotion && rainDensity > 0;
     if (showRain || rainWasVisible) rainCtx.clearRect(0, 0, rainWidth, rainHeight);
     rainWasVisible = showRain;
     if (showRain) {
@@ -737,13 +809,11 @@
       for (let i = 0; i < rainCount; i++) {
         const drop = drops[i];
         drop.y = (drop.y + delta * drop.speed * .8) % 1;
-        const visible = state.location === 'exterior' || (state.location === 'classroom' ? drop.x < .27 || drop.x > .92 : drop.x > .19 && drop.x < .7 || drop.x > .85);
-        if (!visible) continue;
         const x = drop.x * rainWidth, y = drop.y * rainHeight * .61;
         rainCtx.beginPath(); rainCtx.moveTo(x, y); rainCtx.lineTo(x - 4, y + drop.length * rainHeight); rainCtx.stroke();
       }
     }
-    let walking = false;
+    let traveled = 0;
     if (canMove()) {
       let dx = (held.has('d') || held.has('ArrowRight') ? 1 : 0) - (held.has('a') || held.has('ArrowLeft') ? 1 : 0);
       let dy = (held.has('s') || held.has('ArrowDown') ? 1 : 0) - (held.has('w') || held.has('ArrowUp') ? 1 : 0);
@@ -760,7 +830,7 @@
         const aspect = $('world').clientWidth / $('world').clientHeight;
         const length = Math.hypot(dx, dy / aspect);
         const travelDelta = target ? Math.min(delta, length / 13) : delta;
-        walking = movePlayer(dx / length, dy / length, travelDelta);
+        traveled = movePlayer(dx / length, dy / length, travelDelta);
       }
       else if (moveDirty) { save(); moveDirty = false; }
       const nearest = nearestSpot(); $('near-label').hidden = !nearest || (!state.settings.showSpots && hoveredSpot !== nearest.id) || !!target;
@@ -768,26 +838,40 @@
         $('near-label').textContent = 'E · ' + (state.visited.includes(nearest.id) ? nearest.name : ['duyen', 'follow'].includes(nearest.id) ? 'Nói chuyện' : 'Quan sát');
         const worldRect = $('world').getBoundingClientRect(), stageRect = $('stage').getBoundingClientRect();
         $('near-label').style.left = Math.max(70, Math.min(stageRect.width - 70, worldRect.left - stageRect.left + state.player.x / 100 * worldRect.width)) + 'px';
-        $('near-label').style.top = (state.player.y - 3) + '%';
+        $('near-label').style.top = worldRect.top - stageRect.top + (state.player.y - 3) / 100 * worldRect.height + 'px';
       }
     } else $('near-label').hidden = true;
-    playerWalking = walking; if (walking) walkTime += delta; else walkTime = 0;
+    if (state.location !== 'exterior') {
+      Characters.advanceGait(gaits.player, traveled, Characters.heightAt(state.location, actorIds.player, state.player.y), delta, state.settings.reducedMotion);
+    }
     const goals = npcGoals();
     if (active) for (const id of ['duyen', 'thao']) {
       const position = npcPositions[id], goal = goals[id], gap = Math.hypot(goal.x - position.x, goal.y - position.y);
-      const distance = Math.min(gap, delta * (id === 'thao' ? 10 : 12));
-      if (gap > .01) { position.x += (goal.x - position.x) / gap * distance; position.y += (goal.y - position.y) / gap * distance; }
+      const distance = Math.min(gap, delta * Math.min(id === 'thao' ? 10 : 12, 2 + gap * 4));
+      let travel = 0;
+      if (gap > .01) {
+        const dx = (goal.x - position.x) / gap * distance;
+        const dy = (goal.y - position.y) / gap * distance;
+        Characters.faceHorizontal($(id), position.x, position.x + dx);
+        position.x += dx;
+        position.y += dy;
+        travel = Math.hypot(dx * 1.5, dy);
+      }
+      if (state.location !== 'exterior') {
+        Characters.advanceGait(gaits[id], travel, Characters.heightAt(state.location, actorIds[id], position.y), delta, state.settings.reducedMotion);
+      }
     }
-    const halfViewport = $('stage').clientWidth / 750 * 50;
+    const halfViewport = cameraHalfWidth();
     const desiredCamera = Math.max(halfViewport, Math.min(100 - halfViewport, state.player.x));
     cameraX += (desiredCamera - cameraX) * Math.min(1, delta * 5);
+    if (traveled > .001) portraitCamera()?.follow(state.player.x / 100);
     renderCharacters();
     // Keep character hit areas aligned while they actually walk across the room.
     for (const spot of currentSpots().filter(spot => ['duyen', 'follow'].includes(spot.id))) {
       const button = $('hotspots').querySelector(`[data-spot="${spot.id}"]`);
-      if (button) { button.style.left = spot.x + '%'; button.style.top = spot.y + '%'; }
+      if (button) { button.style.left = spot.x + '%'; button.style.top = spot.y + '%'; button.style.height = spot.h + '%'; }
     }
-    $('world').dataset.walking = target || walking ? 'true' : 'false';
+    $('world').dataset.walking = target || traveled > .001 ? 'true' : 'false';
     requestAnimationFrame(animate);
   }
   function keydown(event) {
@@ -814,7 +898,12 @@
     if (key === 'e' && canMove() && !event.repeat) { event.preventDefault(); const near = nearestSpot(); if (near) interact(near.id); else toast('Đến gần đồ vật, hoặc bấm/chạm trực tiếp để tương tác.'); }
     if (key === 'i' && active && !event.repeat) showInventory();
     if (key === 'j' && active && !event.repeat) showJournal();
-    if (key === 'Escape') showSettings();
+    if (key === 'Escape') {
+      if ($('chapter-play').classList.contains('tools-open')) {
+        setToolsOpen(false);
+        $('chapter-more').focus();
+      } else showSettings();
+    }
   }
   $('start').onclick = () => {
     if (saved) {
@@ -823,18 +912,16 @@
     } else startNew();
   };
   $('continue').onclick = continueGame; $('next').onclick = nextLine;
-  for (const button of chapterActions) button.onclick = () => interact(button.dataset.chapterAction);
+  for (const button of chapterActions) button.onclick = () => {
+    setToolsOpen(false);
+    interact(button.dataset.chapterAction);
+  };
+  $('chapter-more').onclick = () => {
+    const open = $('chapter-more').getAttribute('aria-expanded') !== 'true';
+    setToolsOpen(open);
+    if (open) requestAnimationFrame(() => $('chapter-dock').scrollIntoView({ block: 'nearest' }));
+  };
   $('settings').onclick = showSettings; $('sound').onclick = toggleSound;
-  const voiceBtn = $('voice-toggle');
-  if (voiceBtn) {
-    voiceBtn.onclick = () => {
-      if (window.VoiceTTS) {
-        const on = window.VoiceTTS.toggle();
-        voiceBtn.style.opacity = on ? '1' : '0.5';
-        toast(on ? 'Đã bật giọng đọc AI.' : 'Đã tắt giọng đọc AI.');
-      }
-    };
-  }
   $('hint').onclick = showHints; $('journal').onclick = showJournal; $('inventory').onclick = showInventory;
   $('overlay').onclick = event => { if (event.target === $('overlay')) closePanel(); };
   $('world').onclick = event => {

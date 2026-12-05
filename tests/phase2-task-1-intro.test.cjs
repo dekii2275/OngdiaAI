@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Phase 2 Task 1: 4 file ảnh intro (intro_1, intro_2, intro_3, intro_poster) phải tồn tại', () => {
-  const introFiles = ['intro_1.webp', 'intro_2.webp', 'intro_3.webp', 'intro_poster.webp'];
+test('Phần mở đầu dùng một nền WebP có bản desktop và mobile', () => {
+  const introFiles = ['intro_1.webp', 'intro_1-m.webp'];
   for (const f of introFiles) {
     const fullPath = path.resolve(__dirname, '../web/assets/sau-con-mua/intro', f);
     assert.ok(fs.existsSync(fullPath), `Thiếu file intro: ${f}`);

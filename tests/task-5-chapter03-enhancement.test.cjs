@@ -3,18 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Task 5: chapter03.html nạp voice-tts.js và có nút điều khiển giọng đọc', () => {
-  const html = fs.readFileSync(path.resolve(__dirname, '../web/chapter03.html'), 'utf8');
-  assert.ok(html.includes('voice-tts.js'), 'Thiếu nạp voice-tts.js trong chapter03.html');
-  assert.ok(html.includes('id="voice-toggle"') || html.includes('voice-toggle'), 'Phải có nút điều khiển giọng đọc voice-toggle');
-});
-
-test('Task 5: chapter03.js tích hợp VoiceTTS trong luồng thoại', () => {
-  const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter03.js'), 'utf8');
-  assert.ok(js.includes('VoiceTTS.speak'), 'Phải gọi VoiceTTS.speak trong luồng hội thoại');
-  assert.ok(js.includes('VoiceTTS.toggle') || js.includes('voice-toggle'), 'Phải hỗ trợ bật/tắt giọng đọc AI');
-});
-
 test('Task 5: chapter03.css và chapter03.js tích hợp hiệu ứng screen shake', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../web/chapter03.css'), 'utf8');
   assert.ok(css.includes('screen-shake') || css.includes('@keyframes shake'), 'CSS phải có animation screen-shake');

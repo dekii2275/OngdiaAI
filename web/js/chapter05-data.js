@@ -11,8 +11,8 @@
       position: 'left center',
       links: ['command_post'],
       spots: [
-        clue('national_flag', 'Lá cờ đỏ sao vàng', 30, 48, 'Bạn', 'Lá cờ trên cổng nhà văn hóa đồi cao đang bay trong gió. Mưa đã ngớt dần thành hạt phùn nhẹ.'),
-        clue('assembly_sign', 'Biển điểm sơ tán an toàn', 55, 62, 'Duyên', 'Đây rồi! Biển ghi rõ: ĐIỂM TẬP KẾT AN TOÀN SỐ 1 - CAO ĐỘ +180M. Chúng ta đã lên tới nơi an toàn nhất!'),
+        clue('national_flag', 'Lá cờ đỏ sao vàng', 41, 24, 'Bạn', 'Lá cờ trên cổng nhà văn hóa đồi cao đang bay trong gió. Mưa đã ngớt dần thành hạt phùn nhẹ.'),
+        clue('assembly_sign', 'Biển điểm sơ tán an toàn', 66, 46, 'Duyên', 'Đây rồi! Biển ghi rõ: ĐIỂM TẬP KẾT AN TOÀN SỐ 1 - CAO ĐỘ +180M. Cả nhóm đã đến điểm sơ tán.'),
         { id: 'puzzle-summit_gate', label: 'Điểm danh ở cổng', x: 72, y: 54, type: 'gate_march' },
         exit('to-command_post', 'Vào trạm chỉ huy', 'command_post', 88, 70, 'Gặp bác Minh Anh')
       ]
@@ -23,10 +23,10 @@
       position: 'center center',
       links: ['summit_gate', 'safe_hall'],
       spots: [
-        clue('minh_anh_desk', 'Bàn làm việc Trưởng làng', 32, 58, 'Minh Anh', 'Hoan hô cô trò và chú Mạnh! Đoàn 5 người đều an toàn đầy đủ, không thiếu một ai!'),
-        clue('warm_blankets', 'Khăn khô', 54, 66, 'Thảo', 'Các em có thể ngồi nghỉ ở đây. Ai cần giúp thì báo với cô nhé.'),
+        clue('minh_anh_desk', 'Bàn làm việc Trưởng làng', 33, 57, 'Minh Anh', 'Hoan hô cô trò và chú Mạnh! Đoàn 5 người đều an toàn đầy đủ, không thiếu một ai!'),
+        clue('warm_blankets', 'Khăn khô', 64, 58, 'Thảo', 'Các em có thể ngồi nghỉ ở đây. Ai cần giúp thì báo với cô nhé.'),
         clue('minh_smile', 'Nụ cười rạng rỡ của Minh', 72, 60, 'Minh', 'Bác Minh Anh nói khi lũ rút đội xung kích sẽ tìm tranh cho mình. Còn người là còn tất cả!'),
-        { id: 'puzzle-command_post', label: 'Báo bác Minh Anh', x: 76, y: 50, type: 'puzzle', puzzle: 'command_post' },
+        { id: 'puzzle-command_post', label: 'Báo bác Minh Anh', x: 46, y: 46, type: 'puzzle', puzzle: 'command_post' },
         exit('to-safe_hall', 'Vào hội trường an toàn', 'safe_hall', 88, 72, 'Tổng kết hành trình'),
         exit('back-summit_gate', 'Trở lại cổng', 'summit_gate', 12, 85)
       ]
@@ -37,8 +37,8 @@
       position: 'right center',
       links: ['command_post'],
       spots: [
-        clue('warm_stove', 'Bếp lửa hồng ấm áp', 30, 65, 'Duyên', 'Ấm áp quá! Bên ngoài mưa bão dữ dội, nhưng trong này mọi người đều an toàn và đoàn kết.'),
-        clue('radio_report', 'Bản tin truyền thanh thôn', 52, 50, 'Minh Anh', 'Loa phát thanh: Lũ quét và sạt lở trên diện rộng đã được kiểm soát. Toàn bộ học sinh đã an toàn!'),
+        clue('warm_stove', 'Bếp lửa hồng ấm áp', 30, 58, 'Duyên', 'Ấm áp quá! Trong này mọi người được trú mưa và nghỉ cùng nhau.'),
+        clue('radio_report', 'Bản tin truyền thanh thôn', 55, 47, 'Minh Anh', 'Loa phát thanh: Lũ quét và sạt lở trên diện rộng đã được kiểm soát. Toàn bộ học sinh đã an toàn!'),
         { id: 'medical-triage', label: 'Luyện thêm · Báo người lớn', x: 68, y: 48, type: 'medical_triage' },
         { id: 'puzzle-safe_hall', label: 'Luyện thêm · Ôn tình huống', x: 62, y: 67, type: 'puzzle', puzzle: 'safe_hall' },
         { id: 'cert-award', label: 'Kết thúc hành trình', x: 83, y: 76, type: 'cert_award' },
@@ -62,7 +62,7 @@
       solved: [],
       complete: false,
       started: false,
-      position: { x: 20, y: 85 },
+      position: { x: 47, y: 85 },
       certPraise: null
     };
   }

@@ -5,9 +5,8 @@
   try { saved = D.restore(JSON.parse(localStorage.getItem(KEY))); } catch {}
   const previousOrigin = window.StoryJourney.readOrigin();
   let moveDirty = false, lastMoveSave = 0;
-  let s = D.initial(), queue = [], afterDialogue = null, target = null, modalReturn = null, toastUntil = 0, last = 0, tick = 0;
+  let s = D.initial(), queue = [], afterDialogue = null, target = null, modalReturn = null, toastUntil = 0, last = 0;
   const held = new Set(), audio = new window.SceneAudio(), reduced = () => s.settings.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const portraits = { 'Bạn': 'ban', 'Duyên': 'duyen', 'Thảo': 'thao', 'Mạnh': 'manh', 'Minh Anh': 'minh-anh' };
   
   const intros = {
     gate: [
@@ -88,6 +87,10 @@
     else window.MobileControls.setContext('browse');
   }
   const free = () => s.started && $('dialogue').hidden && $('modal').hidden && !s.complete;
+  const manhPositions = {
+    north: { x: 62, y: 79 }, concrete: { x: 79, y: 84 },
+    highroad: { x: 90, y: 75 }, refuge: { x: 87, y: 74 }
+  };
 
   function objective() {
     if (s.complete) return 'Cả nhóm đã lên đường cao. Chương 02 hoàn thành.';
@@ -106,8 +109,8 @@
     s.position.x = clampX(s.position.x);
     $('spots').hidden = !s.started;
     $('scene-name').textContent = scene.name;
-    $('landscape').style.backgroundImage = `url('${AssetPath.bg('assets/chapter02/' + scene.art + '.webp')}')`;
-    AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter02/' + D.scenes[id].art + '.webp')));
+    $('landscape').style.backgroundImage = `url('${AssetPath.scene('assets/chapter02/' + scene.art + '.webp')}')`;
+    AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.scene('assets/chapter02/' + D.scenes[id].art + '.webp')));
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
     const core = Object.values(D.coreClues).flat();
@@ -194,21 +197,17 @@
       $('spots').append(button);
     }
 
-    $('party').style.left = s.position.x + '%';
-    $('party').style.top = s.position.y + '%';
+    $('party').classList.toggle('has-bear', !!s.origin?.hasBear);
+    window.SceneCharacters.placeParty($('party'), s.position, s.scene, true, reduced());
     $('party').hidden = !s.started;
-    document.querySelector('#party .girl').src = s.origin?.hasBear ? 'assets/characters/duyen/bear.webp' : 'assets/characters/duyen/idle.webp';
-    $('manh-world').hidden = !s.started || !['north', 'concrete', 'highroad', 'refuge'].includes(s.scene);
+    const manh = $('manh-world');
+    const manhPosition = manhPositions[s.scene];
+    manh.hidden = !s.started || !manhPosition;
+    if (!manh.hidden) window.SceneCharacters.placeActor(manh, s.scene, 'worker', manhPosition);
     $('scene-caption').hidden = !s.started;
     $('mission').hidden = !s.started;
     ($('sound').querySelector('.label') || $('sound')).textContent = 'Âm thanh: ' + (s.settings.sound ? 'bật' : 'tắt');
     $('sound').setAttribute('aria-pressed', s.settings.sound ? 'true' : 'false');
-    const voiceBtn = $('voice-toggle');
-    if (voiceBtn) {
-      const voiceOn = !!window.VoiceTTS?.isEnabled?.();
-      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (voiceOn ? 'bật' : 'tắt');
-      voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
-    }
   }
 
   function speak(lines, done) {
@@ -233,11 +232,8 @@
     const [who, text] = queue.shift();
     $('speaker').textContent = who.toUpperCase() + (text.startsWith('[Bộ đàm') ? ' · BỘ ĐÀM' : '');
     $('line').textContent = text;
-    $('portrait').src = `assets/characters/${portraits[who] || 'thao'}/portrait.webp`;
+    $('portrait').src = window.SceneCharacters.portraitForSpeaker(who, 'teacher');
     if (text.startsWith('[Bộ đàm')) audio.play('radio');
-    if (window.VoiceTTS?.isEnabled?.()) {
-      window.VoiceTTS.speak(who, text);
-    }
   }
 
   function enter(to) {
@@ -891,23 +887,11 @@
       `<p>WASD / mũi tên: di chuyển trong vùng quan sát. E: tương tác gần. Bấm dấu hiệu để đi tới và quan sát. Enter: đọc tiếp. M: bản đồ. J: sổ tay. Esc: đóng bảng.</p>
       <div class="buttons">
         <button id="reduce">Giảm chuyển động: ${reduced() ? 'bật' : 'tắt'}</button>
-        <button id="toggle-voice">Giọng đọc AI: ${window.VoiceTTS?.isEnabled?.() ? 'bật' : 'tắt'}</button>
         <button id="restart">Chơi lại chương</button>
       </div>
       <p>Tiến trình được lưu riêng cho Chương 02 trên trình duyệt này.</p>`
     );
     $('reduce').onclick = () => { s.settings.reduced = !s.settings.reduced; save(); settings(); };
-    $('toggle-voice').onclick = () => {
-      if (window.VoiceTTS) {
-        window.VoiceTTS.toggle();
-        const voiceBtn = $('voice-toggle');
-        if (voiceBtn) {
-          (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
-          voiceBtn.setAttribute('aria-pressed', window.VoiceTTS.isEnabled() ? 'true' : 'false');
-        }
-      }
-      settings();
-    };
     $('restart').onclick = () => {
       panel('Bắt đầu hành trình mới?', '<p>Tiến trình Chương 02 trên trình duyệt này sẽ được thay thế.</p><button id="confirm-restart" class="primary">Chơi lại từ cổng trường</button>');
       $('confirm-restart').onclick = () => { closePanel(); start(false); };
@@ -1155,19 +1139,6 @@
     if (s.started) save();
   };
 
-  const voiceBtn = $('voice-toggle');
-  if (voiceBtn) {
-    voiceBtn.onclick = () => {
-      if (window.VoiceTTS) {
-        const on = window.VoiceTTS.toggle();
-        (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (on ? 'bật' : 'tắt');
-        voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        voiceBtn.style.borderColor = on ? 'var(--gold)' : '';
-        toast(on ? 'Đã bật giọng đọc AI.' : 'Đã tắt giọng đọc AI.');
-      }
-    };
-  }
-
   $('map').onclick = () => { if (s.started && $('dialogue').hidden) showMap(); };
   $('journal').onclick = () => { if (s.started && $('dialogue').hidden) showJournal(); };
   $('settings').onclick = settings;
@@ -1283,7 +1254,6 @@
   function frame(now) {
     const dt = Math.min((now - last) / 1000, .04);
     last = now;
-    tick += dt;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const rainDensity = window.FxQuality ? window.FxQuality.rainDensity() : 1;
     if (!reduced() && rainDensity > 0) {
@@ -1330,16 +1300,9 @@
         moving = true;
         s.position.x = clampX(s.position.x + dx * 22 * dt);
         s.position.y = Math.max(76, Math.min(91, s.position.y + dy * 13 * dt));
-        $('party').style.left = s.position.x + '%';
-        $('party').style.top = s.position.y + '%';
       }
     }
-    $('party').classList.toggle('walking', moving && !reduced());
-    const pose = moving && !reduced() ? (Math.floor(tick * 7) % 2 ? 'walk-1' : 'walk-2') : 'idle';
-    if ($('player').dataset.pose !== pose) {
-      $('player').src = `assets/characters/ban/${pose}.webp`;
-      $('player').dataset.pose = pose;
-    }
+    if (s.started) window.SceneCharacters.placeParty($('party'), s.position, s.scene, true, reduced());
     if (moving) moveDirty = true;
     if (moveDirty && (!moving || now - lastMoveSave > 1500)) {
       save();

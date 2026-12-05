@@ -16,15 +16,9 @@ Chơi trực tiếp tại `http://localhost:4173`:
 
 ## 🌟 Các Trụ Cột Nâng Cấp Kiến Trúc (Core Innovations)
 
-### 1. 🎙️ Động Cơ Giọng Đọc Phân Vai Voice TTS (Voice TTS Engine)
-Tích hợp Web Speech Synthesis API với cấu hình âm điệu (`pitch`) và tốc độ (`rate`) thiết kế riêng cho **6 nhân vật**, mang lại trải nghiệm thoại nhập vai sống động:
-- **Cô giáo Thảo (`thao`):** Giọng ấm áp, điềm tĩnh, chuẩn mực nhà giáo (`rate: 0.95`, `pitch: 1.05`).
-- **Bác Mạnh cựu chiến binh (`manh`):** Trầm ấm, dứt khoát, phong thái người lính can trường (`rate: 0.9`, `pitch: 0.8`).
-- **Trưởng làng Minh Anh (`minh_anh`):** Uy nghiêm, rành rọt, chỉ đạo quyết đoán (`rate: 0.95`, `pitch: 0.9`).
-- **Bạn Minh (`minh`):** Hơi hoảng loạn, gấp gáp, cảm xúc trẻ thơ (`rate: 1.05`, `pitch: 1.2`).
-- **Bạn Duyên (`duyen`):** Nhỏ nhẹ, lo lắng, cần sự chở che (`rate: 1.0`, `pitch: 1.3`).
-- **Nhân vật người chơi (`ban`):** Đĩnh đạc, rõ ràng, dũng cảm (`rate: 1.0`, `pitch: 1.0`).
-- **Điều khiển trực quan:** Nút HUD toggle âm thanh `[🔊 Giọng đọc: BẬT/TẮT]` hiện diện xuyên suốt 5 chương, lưu trạng thái tự động vào `localStorage`.
+### 1. Hội thoại và âm thanh
+
+Lời thoại hiển thị bằng chữ. Nút âm thanh điều khiển hiệu ứng và âm thanh môi trường. Các ô trả lời có nút mic vẫn hỗ trợ nhập bằng giọng nói trên trình duyệt tương thích.
 
 ### 2. ⚡ Hiệu Ứng Đồ Họa Cảm Xúc (Dynamic FX & Atmosphere)
 Mỗi phân cảnh đều được tăng cường hiệu ứng thị giác điện ảnh CSS/Canvas:
@@ -102,7 +96,7 @@ Mở trình duyệt truy cập: `http://localhost:4173`
 
 Dự án sở hữu bộ kiểm thử tự động toàn diện với **160+ bài kiểm thử** (Node.js Test Runner tiêu chuẩn), bao quát:
 - Tính hợp lệ của cấu trúc dữ liệu hành trình 5 chương (`journey.js`).
-- Động cơ TTS phân vai 6 nhân vật và điều khiển phát âm thanh.
+- Âm thanh môi trường và nhập câu trả lời bằng mic.
 - Tính chính xác của cả 4 Router Backend AI (Gemini Live & Fallback).
 - Kiểm tra toàn vẹn tài sản đồ họa (ảnh chân dung nhân vật, hình nền 2D WebP).
 - Luồng kiểm thử hồi quy tích hợp E2E từ Chương 1 đến Chương 5 (`tests/full-5-chapters-regression.test.cjs`).

@@ -3,12 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Subtask 1.1: 3 file nhân vật (an, minh, teacher) phải tồn tại và có dung lượng hợp lệ', () => {
-  const chars = ['an.webp', 'minh.webp', 'teacher.webp'];
-  for (const c of chars) {
-    const fullPath = path.resolve(__dirname, '../web/assets/sau-con-mua/characters', c);
-    assert.ok(fs.existsSync(fullPath), `LỖI: Chưa có file nhân vật: ${c}`);
-    const stat = fs.statSync(fullPath);
-    assert.ok(stat.size > 5000, `LỖI: File ${c} quá nhỏ (${stat.size} bytes), có thể bị lỗi`);
+test('Sau Cơn Mưa dùng sprite chung cho An, Minh và cô Thảo trong phần mở đầu và lúc chơi', () => {
+  const root = path.resolve(__dirname, '../web');
+  const html = fs.readFileSync(path.join(root, 'sau-con-mua.html'), 'utf8');
+  const { cast } = require('../web/js/characters.js');
+  for (const { images } of [cast.boy, cast.minh, cast.teacher]) {
+    assert.ok(fs.statSync(path.join(root, images.idle)).size > 5000);
+    assert.equal(html.split(`src="${images.idle}"`).length - 1, 2, images.idle);
   }
+  assert.ok(!html.includes('assets/sau-con-mua/characters/'));
 });

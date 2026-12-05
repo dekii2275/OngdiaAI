@@ -7,12 +7,12 @@
 
   // Mobile variant helper; AssetPath is absent in Node tests, so fall back to the input.
   const bgUrl = url => ((typeof window !== 'undefined' && window.AssetPath) ? window.AssetPath.bg(url) : url);
+  const sceneUrl = url => window.AssetPath?.scene(url) || url;
 
   let engine = null;
   let telemetry = null;
   let scenarioConfig = null;
   let soundEnabled = true;
-  let speechEngine = null;
   let ambientEngine = null;
   let idleTimer = null;
   let minhChatTurns = 0;
@@ -37,7 +37,6 @@
     els.choiceButtons = document.getElementById('choice-buttons');
 
     els.btnSound = document.getElementById('btn-sound');
-    els.btnRepeat = document.getElementById('btn-repeat-speech');
     els.btnHelp = document.getElementById('btn-teacher-help');
 
     // Route Layer (S4)
@@ -158,11 +157,41 @@
   }
 
   const routeAnchors = [
-    [0.25, 0.68],
-    [0.48, 0.68],
-    [0.68, 0.61],
-    [0.83, 0.55]
+    [0.74, 0.86],
+    [0.44, 0.82],
+    [0.25, 0.74],
+    [0.17, 0.61],
+    [0.25, 0.49],
+    [0.36, 0.42]
   ];
+
+  const mixPoint = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+  // Round the walking turns while keeping each waypoint on the painted track.
+  const routePath = routeAnchors.flatMap((point, index) => {
+    if (index === 0 || index === routeAnchors.length - 1) return [point];
+    const incoming = mixPoint(point, routeAnchors[index - 1], .17);
+    const outgoing = mixPoint(point, routeAnchors[index + 1], .17);
+    return Array.from({ length: 5 }, (_, step) => {
+      const t = step / 4;
+      return mixPoint(mixPoint(incoming, point, t), mixPoint(point, outgoing, t), t);
+    });
+  });
+  const routeLengths = routePath.reduce((lengths, point, index) => {
+    const before = routePath[index - 1];
+    if (before) lengths.push(lengths[index - 1] + Math.hypot((point[0] - before[0]) * 16 / 9, point[1] - before[1]));
+    return lengths;
+  }, [0]);
+  const routeLength = routeLengths.at(-1);
+
+  function positionOnRoute(distance) {
+    const after = routeLengths.findIndex(length => length > distance);
+    const index = after < 0 ? routePath.length - 1 : Math.max(1, after);
+    const min = routeLengths[index - 1], max = routeLengths[index];
+    const before = routePath[index - 1], point = routePath[index];
+    const [x, y] = mixPoint(before, point, (Math.min(distance, routeLength) - min) / (max - min));
+    return { x, y, facing: point[0] < before[0] ? 'left' : 'right' };
+  }
 
   function drawRoutePath(anchors) {
     if (!els.routeCanvas) return;
@@ -175,27 +204,25 @@
     const pts = (anchors || routeAnchors).map(([x, y]) => ({ x: x * w, y: y * h }));
     if (pts.length < 2) return;
 
-    // Draw dashed guidance path
     ctx.beginPath();
-    ctx.setLineDash([14, 10]);
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = '#648264';
     ctx.lineCap = 'round';
-    ctx.shadowColor = '#A8D5BA';
-    ctx.shadowBlur = 10;
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(pts[i].x, pts[i].y);
-    }
+    ctx.lineJoin = 'round';
+    ctx.moveTo(routePath[0][0] * w, routePath[0][1] * h);
+    for (const [x, y] of routePath.slice(1)) ctx.lineTo(x * w, y * h);
+    ctx.setLineDash([]);
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = '#2a342de0';
+    ctx.stroke();
+    ctx.setLineDash([18, 12]);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#f2db9c';
     ctx.stroke();
 
-    // Draw waypoints
     pts.forEach((pt, idx) => {
       ctx.beginPath();
       ctx.setLineDash([]);
-      ctx.shadowBlur = 0;
       ctx.arc(pt.x, pt.y, idx === pts.length - 1 ? 14 : 9, 0, Math.PI * 2);
-      ctx.fillStyle = idx === pts.length - 1 ? '#F6F0DF' : '#557EAD';
+      ctx.fillStyle = '#f2db9c';
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#2A4A3A';
@@ -203,68 +230,91 @@
     });
   }
 
-  function animatePartyRoute(anchors, onFinish) {
-    const chars = [els.charAn, els.charMinh, els.charTeacher].filter(Boolean);
-    chars.forEach(c => c.classList.add('party-walking'));
+  function routeActors() {
+    return [
+      [els.charAn, 'boy', 0, .007],
+      [els.charMinh, 'minh', -.105, .015],
+      [els.charTeacher, 'teacher', .09, -.009]
+    ].map(([element, id, spacing, lane]) => ({ element, id, spacing, lane, gait: window.SceneCharacters.createGait(id) }));
+  }
 
-    const pts = anchors || routeAnchors;
-    let step = 0;
-    const totalSteps = pts.length;
+  function placeRouteParty(actors, progress, travel = 0, seconds = 0) {
+    const characters = window.SceneCharacters;
+    for (const actor of actors) {
+      const { x, y, facing } = positionOnRoute(progress + actor.spacing);
+      const position = { x: x * 100, y: (y + actor.lane) * 100 };
+      characters.placeActor(actor.element, 'after_route', actor.id, position);
+      actor.element.dataset.facing = facing;
+      characters.advanceGait(actor.gait, travel * 100, characters.heightAt('after_route', actor.id, position.y), seconds);
+      characters.renderWalker(actor.element.querySelector('img'), actor.id, actor.gait);
+      if (travel > 0 && actor.id === 'boy') window.MobileViewport?.sceneCamera(document.getElementById('stage-canvas'))?.follow(x);
+    }
+  }
 
-    const interval = setInterval(() => {
-      step++;
-      if (step >= totalSteps) {
-        clearInterval(interval);
-        chars.forEach(c => c.classList.remove('party-walking'));
-        if (onFinish) onFinish();
-        return;
-      }
-
-      const [nx, ny] = pts[step];
-      if (els.charAn) { els.charAn.style.left = (nx * 100) + '%'; els.charAn.style.top = (ny * 100) + '%'; }
-      if (els.charMinh) { els.charMinh.style.left = ((nx - 0.08) * 100) + '%'; els.charMinh.style.top = (ny * 100) + '%'; }
-      if (els.charTeacher) { els.charTeacher.style.left = ((nx + 0.08) * 100) + '%'; els.charTeacher.style.top = ((ny - 0.02) * 100) + '%'; }
-    }, 350);
+  function animatePartyRoute(onFinish) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onFinish();
+      return;
+    }
+    const actors = routeActors();
+    let start, previousTime, previousDistance = 0;
+    function frame(now) {
+      start ??= now;
+      const seconds = Math.min(.05, (now - (previousTime ?? now)) / 1000);
+      const t = Math.min(1, (now - start) / 3150);
+      const progress = (routeLength - .09) * t * t * (3 - 2 * t);
+      placeRouteParty(actors, progress, progress - previousDistance, seconds);
+      previousTime = now;
+      previousDistance = progress;
+      if (t < 1) requestAnimationFrame(frame);
+      else onFinish();
+    }
+    requestAnimationFrame(frame);
   }
 
   // Update View & Character Positions
-  function setView(viewName) {
+  function setView(viewName, showCues = viewName === 'school') {
     if (!els.bgLayer) return;
-    document.getElementById('observation-list').hidden = viewName !== 'school';
+    if (els.charactersLayer.dataset.view !== viewName) {
+      window.MobileViewport?.sceneCamera(document.getElementById('stage-canvas'))?.focusAt(viewName === 'route' ? .74 : .41);
+    }
+    els.charactersLayer.dataset.view = viewName;
+    if (els.hotspotsLayer) els.hotspotsLayer.hidden = !showCues;
+    if (viewName !== 'route') {
+      const positions = viewName === 'school' ? [[37, 84], [47, 82], [58, 81]] : [[43, 84], [50, 83], [57, 81]];
+      for (const [index, actor] of routeActors().entries()) {
+        const [x, y] = positions[index];
+        delete actor.element.dataset.facing;
+        window.SceneCharacters.placeActor(actor.element, 'after_' + viewName, actor.id, { x, y });
+        window.SceneCharacters.renderWalker(actor.element.querySelector('img'), actor.id, actor.gait);
+      }
+    }
 
     if (viewName === 'school') {
-      els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_school.webp')}')`;
-      if (els.hotspotsLayer) els.hotspotsLayer.style.display = 'block';
+      els.bgLayer.style.backgroundImage = `url('${sceneUrl('assets/sau-con-mua/backgrounds/bg_school.webp')}')`;
       if (els.routeLayer) els.routeLayer.classList.add('hidden');
       if (els.roadblockMarker) els.roadblockMarker.classList.add('hidden');
-      if (els.charAn) { els.charAn.style.left = '35%'; els.charAn.style.top = '70%'; }
-      if (els.charMinh) { els.charMinh.style.left = '46%'; els.charMinh.style.top = '70%'; }
-      if (els.charTeacher) { els.charTeacher.style.left = '61%'; els.charTeacher.style.top = '67%'; }
     } else if (viewName === 'route') {
-      els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_route.webp')}')`;
-      if (els.hotspotsLayer) els.hotspotsLayer.style.display = 'none';
+      els.bgLayer.style.backgroundImage = `url('${sceneUrl('assets/sau-con-mua/backgrounds/bg_route.webp')}')`;
       if (els.routeLayer) {
         els.routeLayer.classList.remove('hidden');
         drawRoutePath(routeAnchors);
       }
-      if (els.charAn) { els.charAn.style.left = '25%'; els.charAn.style.top = '68%'; }
-      if (els.charMinh) { els.charMinh.style.left = '35%'; els.charMinh.style.top = '68%'; }
-      if (els.charTeacher) { els.charTeacher.style.left = '48%'; els.charTeacher.style.top = '68%'; }
+      const actors = routeActors();
+      for (const actor of actors) window.SceneCharacters.preloadWalk(actor.id);
+      placeRouteParty(actors, 0);
     } else if (viewName === 'assembly') {
-      els.bgLayer.style.backgroundImage = `url('${bgUrl('assets/sau-con-mua/backgrounds/bg_assembly.webp')}')`;
-      if (els.hotspotsLayer) els.hotspotsLayer.style.display = 'none';
+      els.bgLayer.style.backgroundImage = `url('${sceneUrl('assets/sau-con-mua/backgrounds/bg_assembly.webp')}')`;
       if (els.routeLayer) els.routeLayer.classList.add('hidden');
       if (els.roadblockMarker) els.roadblockMarker.classList.add('hidden');
-      if (els.charAn) { els.charAn.style.left = '40%'; els.charAn.style.top = '72%'; }
-      if (els.charMinh) { els.charMinh.style.left = '47%'; els.charMinh.style.top = '72%'; }
-      if (els.charTeacher) { els.charTeacher.style.left = '55%'; els.charTeacher.style.top = '66%'; }
     }
   }
 
   function updateSpeakerPortrait(charId, emotion) {
     if (!els.speakerAvatar) return;
-    const cid = charId || 'teacher';
-    els.speakerAvatar.src = `assets/sau-con-mua/characters/${cid}.webp`;
+    const cast = window.SceneCharacters.cast;
+    const character = cast[charId === 'an' ? 'boy' : charId] || cast.teacher;
+    els.speakerAvatar.src = character.portrait;
     els.speakerAvatar.dataset.emotion = emotion || 'neutral';
   }
 
@@ -272,9 +322,6 @@
     if (els.speakerName) els.speakerName.textContent = speaker;
     if (els.speechText) els.speechText.textContent = text;
     updateSpeakerPortrait(charId, emotion);
-    if (soundEnabled && speechEngine && text) {
-      speechEngine.speak(text);
-    }
   }
 
   function renderChoices(choices) {
@@ -283,12 +330,15 @@
 
     (choices || []).forEach(choice => {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'choice-btn';
+      btn.dataset.choice = choice.id;
       btn.textContent = choice.label;
+      const select = choice.onSelect || (() => handleChoiceClick(choice));
       btn.onclick = () => {
         playClickSound();
         resetIdleTimer();
-        handleChoiceClick(choice);
+        select();
       };
       els.choiceButtons.appendChild(btn);
     });
@@ -323,9 +373,9 @@
 
     if (choice.id === 'guided_route') {
       if (els.choiceButtons) {
-        els.choiceButtons.innerHTML = '<div class="choice-btn" style="background:#648264;cursor:default;">🚶 Cả nhóm đang di chuyển theo lối cô chỉ dẫn...</div>';
+        els.choiceButtons.innerHTML = '<p class="route-walk-status" role="status">Đang di chuyển…</p>';
       }
-      animatePartyRoute(routeAnchors, () => {
+      animatePartyRoute(() => {
         engine.dispatch({ type: 'CHOOSE', choice_id: 'guided_route' });
         renderCurrentState();
       });
@@ -336,7 +386,7 @@
       if (els.roadblockMarker) els.roadblockMarker.classList.remove('hidden');
       playAlertSound();
       engine.dispatch({ type: 'CHOOSE', choice_id: 'closed_shortcut' });
-      renderDialogue('Cô Hương', 'Lối tắt ven sườn dốc đã bị đóng do nguy cơ sạt trượt đất! Các em theo lối cô hướng dẫn nhé.', 'teacher', 'serious');
+      renderDialogue('Cô Thảo', 'Lối tắt ven sườn dốc đã bị đóng do nguy cơ sạt trượt đất! Các em theo lối cô hướng dẫn nhé.', 'teacher', 'serious');
       return;
     }
 
@@ -344,7 +394,7 @@
 
     if (res.movement === 'blocked') {
       playAlertSound();
-      renderDialogue('Cô Hương', res.feedback || 'Khu vực đó nguy hiểm. Chúng ta cần ở cùng nhóm và tuân theo hướng dẫn!', 'teacher', 'serious');
+      renderDialogue('Cô Thảo', res.feedback || 'Khu vực đó nguy hiểm. Chúng ta cần ở cùng nhóm và tuân theo hướng dẫn!', 'teacher', 'serious');
       return;
     }
 
@@ -666,18 +716,6 @@
   }
 
   function setupHotspots() {
-    document.getElementById('observation-list')?.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-cue-for]');
-      if (button) document.getElementById(button.dataset.cueFor)?.click();
-    });
-    const compact = window.matchMedia('(max-width: 768px)');
-    const updateFocus = () => {
-      [els.hotspotCrack, els.hotspotTree, els.hotspotStream].forEach(button => {
-        if (button) button.tabIndex = compact.matches ? -1 : 0;
-      });
-    };
-    compact.addEventListener('change', updateFocus);
-    updateFocus();
     if (els.hotspotCrack) {
       els.hotspotCrack.onclick = () => {
         playClickSound();
@@ -729,22 +767,7 @@
         els.btnSound.setAttribute('aria-pressed', String(soundEnabled));
         document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
         document.getElementById('sound-label').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
-        if (speechEngine) speechEngine.toggle(soundEnabled);
         if (ambientEngine) ambientEngine.toggle(soundEnabled);
-      };
-    }
-
-    if (els.btnRepeat) {
-      els.btnRepeat.onclick = () => {
-        playClickSound();
-        if (els.speechText) {
-          els.speechText.style.animation = 'none';
-          void els.speechText.offsetWidth;
-          els.speechText.style.animation = 'speechPulse 0.5s ease';
-          if (soundEnabled && speechEngine && els.speechText.textContent) {
-            speechEngine.speak(els.speechText.textContent);
-          }
-        }
       };
     }
 
@@ -753,13 +776,13 @@
         playClickSound();
         const state = engine.getState();
         if (state.stage === 'S1') {
-          renderDialogue('Cô Hương', 'Cô đang ở đây cùng các em. Nếu thấy đất nứt hay điều gì bất thường ngoài hàng rào, em hãy nói ngay cho cô biết nhé!');
+          renderDialogue('Cô Thảo', 'Cô đang ở đây cùng các em. Nếu thấy đất nứt hay điều gì bất thường ngoài hàng rào, em hãy nói ngay cho cô biết nhé!');
         } else if (state.stage === 'S2') {
           openS2HelpModal();
         } else if (state.stage === 'S3') {
-          renderDialogue('Cô Hương', 'Đồ vật có thể tìm lại sau, an toàn của các em là trên hết. Hãy cùng cô nhắc bạn Minh đi theo đoàn nhé!');
+          renderDialogue('Cô Thảo', 'Đồ vật có thể tìm lại sau, an toàn của các em là trên hết. Hãy cùng cô nhắc bạn Minh đi theo đoàn nhé!');
         } else if (state.stage === 'S4') {
-          renderDialogue('Cô Hương', 'Em hãy đi theo lối mòn chính cô chỉ dẫn, tránh các lối tắt ven mép dốc đã bị đóng nhé!');
+          renderDialogue('Cô Thảo', 'Em hãy đi theo lối mòn chính cô chỉ dẫn, tránh các lối tắt ven mép dốc đã bị đóng nhé!');
         }
       };
     }
@@ -782,7 +805,7 @@
     ];
     const captions = [
       'Mưa đã kéo dài nhiều giờ...',
-      'Bạn An và bạn Minh đang chờ cùng cô Hương dưới mái hiên trường.',
+      'Bạn An và bạn Minh đang tập hợp cùng cô Thảo ở sân trường.',
       'Hôm nay, cả lớp cùng cô tập cách quan sát và sơ tán an toàn nhé!'
     ];
 
@@ -848,37 +871,24 @@
     }
 
     if (stageId === 'S0') {
-      setView('school');
-      renderDialogue('Giới thiệu', 'Mưa lớn đã kéo dài nhiều giờ. Bạn An và bạn Minh đang đứng đợi cùng cô giáo Hương.');
+      setView('school', false);
+      renderDialogue('Giới thiệu', 'Mưa lớn đã kéo dài nhiều giờ. Bạn An và bạn Minh đang đứng đợi cùng cô Thảo.');
+      const start = () => {
+        engine.dispatch({ type: 'START' });
+        renderCurrentState();
+      };
       renderChoices([
-        { id: 'play_intro', label: '🎬 Xem giới thiệu (12s)' },
-        { id: 'start_game', label: 'Bắt đầu câu chuyện →' }
+        { id: 'start_game', label: 'Bắt đầu', onSelect: start },
+        { id: 'play_intro', label: 'Xem giới thiệu', onSelect: () => playCinematicIntro(start) }
       ]);
-      const btns = els.choiceButtons.querySelectorAll('.choice-btn');
-      if (btns[0]) {
-        btns[0].onclick = () => {
-          playClickSound();
-          playCinematicIntro(() => {
-            engine.dispatch({ type: 'START' });
-            renderCurrentState();
-          });
-        };
-      }
-      if (btns[1]) {
-        btns[1].onclick = () => {
-          playClickSound();
-          engine.dispatch({ type: 'START' });
-          renderCurrentState();
-        };
-      }
       return;
     }
 
     if (stageId === 'S1') {
       setView('school');
-      renderDialogue('Cô Hương', 'Mưa đã kéo dài. Các em ở cùng cô nhé. Có điều gì làm em lo, hãy nói với cô!', 'teacher', 'neutral');
+      renderDialogue('Cô Thảo', 'Mưa đã kéo dài. Các em ở cùng cô nhé. Có điều gì làm em lo, hãy nói với cô!', 'teacher', 'neutral');
       renderChoices([
-        { id: 'report_teacher', label: 'Báo cô Hương' },
+        { id: 'report_teacher', label: 'Báo cô Thảo' },
         { id: 'approach_cue', label: 'Đi gần hơn để xem' },
         { id: 'wait_for_friend', label: 'Chờ bạn xem trước' }
       ]);
@@ -887,7 +897,7 @@
 
     if (stageId === 'S2') {
       setView('school');
-      renderDialogue('Cô Hương', 'Em thấy điều gì, ở đâu?', 'teacher', 'encouraging');
+      renderDialogue('Cô Thảo', 'Em thấy điều gì, ở đâu?', 'teacher', 'encouraging');
       renderChoices([
         { id: 'describe_crack', label: 'Có vệt nứt trên lối đất ngoài hàng rào.' },
         { id: 'need_help_describing', label: 'Em chưa biết nói thế nào.' },
@@ -916,7 +926,7 @@
 
     if (stageId === 'S4') {
       setView('route');
-      renderDialogue('Cô Hương', 'Cô vừa nhận hướng dẫn. Các em chú ý di chuyển theo lối an toàn cô chỉ dẫn nhé.', 'teacher', 'neutral');
+      renderDialogue('Cô Thảo', 'Cô vừa nhận hướng dẫn. Các em chú ý di chuyển theo lối an toàn cô chỉ dẫn nhé.', 'teacher', 'neutral');
       renderChoices([
         { id: 'guided_route', label: 'Đi theo lối cô chỉ' },
         { id: 'closed_shortcut', label: 'Chọn lối tắt đã đóng' }
@@ -926,7 +936,7 @@
 
     if (stageId === 'S5' || stageId === 'END') {
       setView('assembly');
-      renderDialogue('Cô Hương', 'Cả nhóm đã đến điểm tập kết an toàn trên đỉnh đồi. Các em tiếp tục ở cùng cô nhé!', 'teacher', 'encouraging');
+      renderDialogue('Cô Thảo', 'Cả nhóm đã đến điểm tập kết an toàn trên đỉnh đồi. Các em tiếp tục ở cùng cô nhé!', 'teacher', 'encouraging');
       renderChoices([
         { id: 'open_recap', label: 'Ôn tập kiến thức & Xem thành tích ⭐' }
       ]);
@@ -968,9 +978,6 @@
       telemetry = new window.TelemetryLogger('session-' + Date.now());
     }
 
-    if (window.VietnameseSpeechEngine) {
-      speechEngine = new window.VietnameseSpeechEngine();
-    }
     if (window.ProceduralStormAmbient) {
       ambientEngine = new window.ProceduralStormAmbient();
     }

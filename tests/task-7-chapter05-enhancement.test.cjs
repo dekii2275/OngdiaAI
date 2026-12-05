@@ -3,18 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Task 7: chapter05.html nạp voice-tts.js và có nút điều khiển giọng đọc', () => {
-  const html = fs.readFileSync(path.resolve(__dirname, '../web/chapter05.html'), 'utf8');
-  assert.ok(html.includes('voice-tts.js'), 'Thiếu nạp voice-tts.js trong chapter05.html');
-  assert.ok(html.includes('id="voice-toggle"') || html.includes('voice-toggle'), 'Phải có nút điều khiển giọng đọc voice-toggle');
-});
-
-test('Task 7: chapter05.js tích hợp VoiceTTS trong luồng thoại', () => {
-  const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter05.js'), 'utf8');
-  assert.ok(js.includes('VoiceTTS.speak'), 'Phải gọi VoiceTTS.speak trong luồng hội thoại');
-  assert.ok(js.includes('VoiceTTS.toggle') || js.includes('voice-toggle'), 'Phải hỗ trợ bật/tắt giọng đọc AI');
-});
-
 test('Task 7: chapter05.css có keyframes sunrise-glow và hearth-fire', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../web/chapter05.css'), 'utf8');
   assert.ok(css.includes('@keyframes sunrise-glow') || css.includes('sunrise-glow'), 'CSS phải có animation sunrise-glow cho vệt nắng hửng rạng');

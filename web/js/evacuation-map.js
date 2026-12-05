@@ -1,21 +1,22 @@
 (function (root) {
   'use strict';
-  // Coordinates follow the original 1536 × 1024 village painting.
-  // Curves describe the road; the four major legs retain the chapter's puzzle.
+  // Coordinates trace the roads and the bridge in the 1536 × 1024 aerial image.
+  const [schoolX, schoolY] = [226, 909];
   const segments = [
     { name: 'Từ trường tới cầu đá', detail: 'Ra cổng trường, theo đường làng tới đầu cầu bên này suối.', arrow: '↑',
-      path: 'M547 845 C564 839 590 828 584 812 C578 792 551 774 539 751 C534 733 533 718 511 706 C488 696 454 691 427 672 C409 660 409 649 427 640 C454 628 476 615 487 594 L512 562',
-      end: [512, 562], arrowAt: [459, 623] },
+      path: `M${schoolX} ${schoolY} C255 929 290 946 338 963 C377 947 408 926 449 900 C488 871 530 854 558 832 C586 810 549 789 523 783 C483 772 441 766 420 754 C400 742 405 725 384 709 L366 680 C402 657 436 648 462 620 C481 602 491 577 512 560`,
+      end: [512, 560], arrowAt: [458, 624] },
     { name: 'Qua cầu đá', detail: 'Đi hết cây cầu nối hai bờ. Tìm điểm nối ở đầu cầu phía bên kia.', arrow: '→',
-      path: 'M512 562 C579 546 648 531 707 522 C736 517 761 516 784 512',
-      end: [784, 512], arrowAt: [648, 533] },
+      path: 'M512 560 C598 533 681 521 775 509',
+      end: [775, 509], arrowAt: [640, 531] },
     { name: 'Theo đường lên núi', detail: 'Men theo con đường uốn lượn lên cao, tới ngã nối dưới khu tập kết.', arrow: '↑',
-      path: 'M784 512 C809 508 822 496 813 481 C805 468 784 457 787 444 C791 428 822 416 852 405 C878 395 890 383 881 366 C869 346 851 323 842 305 C830 282 829 269 850 253',
-      end: [850, 253], arrowAt: [854, 382] },
+      path: 'M775 509 C807 503 823 493 805 477 C779 453 768 446 802 425 C841 404 883 400 885 378 C888 345 860 319 838 298 C816 280 805 265 814 250 C821 237 834 231 847 223',
+      end: [847, 223], arrowAt: [884, 366] },
     { name: 'Tới điểm tập kết', detail: 'Theo đường vào khu sân trên núi cao. Đây là điểm tập kết của trường.', arrow: '→',
-      path: 'M850 253 C864 236 881 225 900 231 C927 239 948 247 973 252 C990 252 995 235 1012 226 L1045 212',
-      end: [1045, 212], arrowAt: [959, 248] }
+      path: 'M847 223 L877 229 C894 218 906 207 924 202 C950 195 978 201 1008 203',
+      end: [1008, 203], arrowAt: [916, 205] }
   ];
+  const [assemblyX, assemblyY] = segments.at(-1).end;
   // Resolved on every render so a resize/rotation across 900px picks the right variant.
   const imageUrl = () => (root.AssetPath ? root.AssetPath.bg('assets/village-map.webp') : 'assets/village-map.webp');
   const svg = () => `<svg class="village-map" viewBox="0 0 1536 1024" role="group" aria-label="Bản đồ làng: trường ở chân núi, cầu đá qua suối và điểm tập kết trên núi cao">
@@ -26,7 +27,7 @@
     <image href="${imageUrl()}" width="1536" height="1024" aria-hidden="true"/>
     <rect width="1536" height="1024" fill="url(#map-shade)" pointer-events="none"/>
     <g class="map-landmarks" aria-hidden="true">
-      <g transform="translate(1396 65)" class="map-compass"><circle r="37"/><path d="M0 -25 L9 13 L0 7 L-9 13 Z"/><text y="-49" text-anchor="middle">BẮC</text></g>
+      <g transform="translate(1396 92)" class="map-compass"><circle r="37"/><path d="M0 -25 L9 13 L0 7 L-9 13 Z"/><text y="-49" text-anchor="middle">BẮC</text></g>
       <text x="243" y="305" class="map-place">XÓM LÀNG</text>
       <text x="154" y="133" class="map-place">RUỘNG BẬC THANG</text>
       <text x="1001" y="763" transform="rotate(22 1001 763)" class="map-water-name">SUỐI</text>
@@ -42,32 +43,36 @@
       </g>`).join('')}
     </g>
     <g class="map-waypoints" aria-hidden="true">${segments.map((segment, index) => `<g class="map-waypoint" data-node="${index}" transform="translate(${segment.end.join(' ')})"><circle class="map-point-rim" r="23"/><circle class="map-point" r="16"/><text y="7" text-anchor="middle">${index + 1}</text></g>`).join('')}</g>
-    <g class="map-school-pin" aria-hidden="true"><circle cx="547" cy="845" r="26"/><circle cx="547" cy="845" r="12"/><path d="M522 858 L466 899 L367 899"/>
-      <g transform="translate(167 869)"><rect width="213" height="62" rx="9"/><text x="18" y="27" class="map-pin-title">TRƯỜNG LÀNG</text><text x="18" y="49" class="map-pin-subtitle">Xuất phát · Lớp 4B</text></g>
+    <g class="map-school-pin" aria-hidden="true"><circle cx="${schoolX}" cy="${schoolY}" r="26"/><circle cx="${schoolX}" cy="${schoolY}" r="12"/><path d="M209 888 L176 840 L142 840"/>
+      <g transform="translate(50 778)"><rect width="213" height="62" rx="9"/><text x="18" y="27" class="map-pin-title">TRƯỜNG LÀNG</text><text x="18" y="49" class="map-pin-subtitle">Xuất phát · Lớp 4B</text></g>
     </g>
-    <g class="map-destination-pin" aria-hidden="true"><circle cx="1045" cy="212" r="34"/><path d="M1065 186 L1100 144 L1194 144"/>
+    <g class="map-destination-pin" aria-hidden="true"><circle cx="${assemblyX}" cy="${assemblyY}" r="34"/><path d="M1037 185 L1100 145 L1194 145"/>
       <g transform="translate(1093 95)"><rect width="323" height="75" rx="9"/><text x="18" y="32" class="map-pin-title">ĐIỂM TẬP KẾT</text><text x="18" y="57" class="map-pin-subtitle">Khu sân trên núi cao</text></g>
     </g>
   </svg>`;
 
   function markup(hint = false) {
-    return `<header class="map-header"><div><span class="eyebrow">TRƯỜNG LÀNG / TUYẾN LÊN NÚI</span><h2>Sơ đồ sơ tán — Lớp 4B</h2><p>Từ trường qua cầu đá, lên điểm tập kết trên núi cao.</p></div><span class="map-document-mark" aria-hidden="true">01<span>BẢN ĐỒ KHU VỰC</span></span></header>
+    return `<header class="map-header"><div><h2>Sơ đồ sơ tán</h2><p>Lớp 4B → Cầu đá → Điểm tập kết</p></div></header>
       <div class="map-layout"><div class="map-column">
         <div class="map-toolbar"><span>Quan sát toàn tuyến</span><div class="map-zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="map-zoom-out" aria-label="Thu nhỏ bản đồ">−</button><output id="map-zoom-level" aria-live="polite">100%</output><button id="map-zoom-in" aria-label="Phóng to bản đồ">+</button><button id="map-reset" aria-label="Xem toàn bộ bản đồ">Toàn cảnh</button></div></div>
         <div id="map-viewport" class="map-viewport" tabindex="0" aria-label="Bản đồ có thể phóng to và kéo để quan sát"><div id="map-space" class="map-space"><div id="map-canvas" class="map-canvas">${svg()}</div></div></div>
         <div class="map-legend"><span><i class="legend-source"></i>Trường / xuất phát</span><span><i class="legend-route"></i>Tuyến sơ tán</span><span><i class="legend-node"></i>Điểm nối</span><span><i class="legend-destination"></i>Điểm tập kết</span></div>
-      </div><aside class="map-reading"><span class="eyebrow">ĐỌC TUYẾN ĐƯỜNG</span><h3>Lần theo các điểm nối</h3><p class="map-reading-intro">${hint ? 'Bắt đầu từ trường. Quan sát bốn chặng chính theo thứ tự.' : 'Bắt đầu từ trường ở chân núi. Chạm vào tuyến hoặc các điểm nối màu vàng để đọc từng chặng.'}</p>
-        <div class="map-progress" aria-label="Tiến trình đọc tuyến">${segments.map((segment, index) => `<button data-progress="${index}" aria-label="Quan sát chặng ${index + 1}">${index + 1}</button>`).join('')}</div>
+      </div><aside class="map-reading"><p class="map-reading-intro">${hint ? 'Quan sát bốn chặng theo thứ tự, bắt đầu từ lớp 4B.' : 'Chạm vào một điểm trên bản đồ hoặc dùng nút bên dưới.'}</p>
+        <div class="map-progress" aria-label="Tiến trình đọc tuyến">${segments.map((segment, index) => `<button type="button" data-progress="${index}" aria-label="Chặng ${index + 1}: ${segment.name}">${index + 1}</button>`).join('')}</div>
         <section class="map-observation" aria-label="Chặng đang quan sát"><div class="map-observation-top"><span id="map-chapter-label">ĐIỂM XUẤT PHÁT</span><span id="map-current-direction" hidden aria-label="Hướng chính của chặng đang đọc"></span></div><h4 id="map-current-name">Trường làng · Lớp 4B</h4><p id="map-current-detail">Tuyến bắt đầu tại cổng trường và kết thúc ở khu sân trên núi cao.</p></section>
         <p id="route-status" class="route-status" aria-live="polite">Điểm xuất phát: Lớp 4B.</p>
-        <div class="map-actions"><button id="route-start" class="primary">Bắt đầu từ lớp 4B <span>→</span></button><button id="route-done" class="secondary">Ghi nhớ và quay lại lớp</button></div>
-        <p class="map-reading-foot">Ghi nhớ hướng chính của từng chặng để liên hệ với khóa bốn ô.</p>
-      </aside></div><footer class="map-footer"><span>Phóng to để xem rõ · Kéo để di chuyển bản đồ</span><span>Chỉ hiện hướng của chặng đang quan sát</span></footer>`;
+      </aside></div>
+      <div class="map-actions">
+        <button type="button" id="route-next" class="primary" hidden>Xem chặng tiếp theo</button>
+        <button type="button" id="route-start" class="primary">Bắt đầu từ lớp 4B</button>
+        <button type="button" id="route-done" class="secondary">Quay lại lớp</button>
+      </div>`;
   }
 
   function attach(container, callbacks) {
     const find = selector => container.querySelector(selector);
     find('#route-start').onclick = callbacks.onStart;
+    find('#route-next').onclick = event => callbacks.onSegment(Number(event.currentTarget.dataset.next));
     find('#route-done').onclick = callbacks.onDone;
     container.querySelectorAll('[data-segment]').forEach(element => {
       element.onclick = () => callbacks.onSegment(Number(element.dataset.segment));
@@ -128,6 +133,8 @@
     container.querySelectorAll('[data-progress]').forEach(element => {
       const index = Number(element.dataset.progress);
       element.classList.toggle('is-read', index < state.progress); element.classList.toggle('is-current', index === state.highlight);
+      if (index === state.highlight) element.setAttribute('aria-current', 'step');
+      else element.removeAttribute('aria-current');
     });
     container.querySelector('.map-school-pin').classList.toggle('is-started', state.started);
     const current = segments[state.highlight], find = selector => container.querySelector(selector);
@@ -137,7 +144,15 @@
     find('#map-current-direction').hidden = !current;
     find('#map-current-direction').textContent = current?.arrow || '';
     find('#route-status').textContent = state.progress === 4 ? 'Đã đọc hết bốn chặng. Hãy ghi nhớ các hướng.' : state.started ? `Đã quan sát ${state.progress}/4 chặng. Tìm điểm nối tiếp theo.` : 'Điểm xuất phát: Lớp 4B.';
-    find('#route-start').innerHTML = state.started ? 'Đọc lại từ trường <span>↻</span>' : 'Bắt đầu từ lớp 4B <span>→</span>';
+    const start = find('#route-start'), next = find('#route-next'), done = find('#route-done');
+    const hadFocus = next.ownerDocument.activeElement === next;
+    start.textContent = state.started ? 'Xem lại từ đầu' : 'Bắt đầu từ lớp 4B';
+    start.className = state.started ? 'secondary' : 'primary';
+    next.hidden = !state.started || state.progress >= segments.length;
+    next.dataset.next = state.progress;
+    next.textContent = `Xem chặng ${state.progress + 1} →`;
+    done.className = state.progress === segments.length ? 'primary' : 'secondary';
+    if (next.hidden && hadFocus) done.focus({ preventScroll: true });
   }
   const api = { segments, get image() { return imageUrl(); }, markup, attach, update };
   if (typeof module === 'object' && module.exports) module.exports = api;

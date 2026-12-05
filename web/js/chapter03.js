@@ -14,14 +14,12 @@
     if (raw) s = D.restore(raw);
   } catch (_) {}
 
+  function walkX(x) {
+    const [min, max] = D.scenes[s.scene].walk || [12, 88];
+    return Math.max(min, Math.min(max, x));
+  }
+
   let queue = [];
-  const portraits = {
-    'Bạn': 'ban',
-    'Duyên': 'duyen',
-    'Thảo': 'thao',
-    'Mạnh': 'manh',
-    'Minh Anh': 'minh-anh'
-  };
 
   const sceneIntros = {
     ridge_entry: [
@@ -94,18 +92,11 @@
 
     $('spots').hidden = !s.started;
     $('scene-name').textContent = scene.name;
-    $('landscape').style.backgroundImage = `url('${AssetPath.bg('assets/chapter03/' + scene.art + '.webp')}')`;
-    AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter03/' + D.scenes[id].art + '.webp')));
+    $('landscape').style.backgroundImage = `url('${AssetPath.scene('assets/chapter03/' + scene.art + '.webp')}')`;
+    AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.scene('assets/chapter03/' + D.scenes[id].art + '.webp')));
     $('landscape').style.backgroundPosition = scene.position || 'center';
     $('objective').textContent = objective();
     $('progress').textContent = `${s.solved.length}/4 câu đố · ${s.clues.length}/10 manh mối`;
-
-    const voiceBtn = $('voice-toggle');
-    if (voiceBtn) {
-      const voiceOn = !!window.VoiceTTS?.isEnabled?.();
-      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (voiceOn ? 'bật' : 'tắt');
-      voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
-    }
 
     $('spots').replaceChildren();
     const puzzleSolved = s.solved.includes(s.scene);
@@ -140,8 +131,8 @@
       $('spots').appendChild(btn);
     }
 
-    $('party').style.left = s.position.x + '%';
-    $('party').style.top = s.position.y + '%';
+    s.position.x = walkX(s.position.x);
+    window.SceneCharacters.placeParty($('party'), s.position, s.scene);
     $('party').hidden = !s.started;
     $('scene-caption').hidden = !s.started;
     $('mission').hidden = !s.started;
@@ -250,13 +241,9 @@
     const [speaker, text] = queue.shift();
     $('speaker').textContent = speaker;
     $('line').textContent = text;
-    const pKey = portraits[speaker] || 'ban';
-    $('portrait').src = `assets/characters/${pKey}/idle.webp`;
+    $('portrait').src = window.SceneCharacters.portraitForSpeaker(speaker);
     $('portrait').alt = speaker;
     if (text.startsWith('[Bộ đàm') && audio) audio.play('radio');
-    if (window.VoiceTTS?.isEnabled?.()) {
-      window.VoiceTTS.speak(speaker, text);
-    }
   }
 
   function focusSceneAction(spotId) {
@@ -692,17 +679,6 @@
     };
 
     $('next').onclick = advanceDialogue;
-
-    const voiceBtn = $('voice-toggle');
-    if (voiceBtn) {
-      voiceBtn.onclick = () => {
-        if (window.VoiceTTS) {
-          window.VoiceTTS.toggle();
-          (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
-          voiceBtn.setAttribute('aria-pressed', window.VoiceTTS.isEnabled() ? 'true' : 'false');
-        }
-      };
-    }
 
     $('btn-radio').onclick = () => {
       if (R && typeof R.toggleRadio === 'function') R.toggleRadio();

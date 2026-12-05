@@ -11,7 +11,6 @@ const C2 = require('../web/js/chapter02-data.js');
 const C3 = require('../web/js/chapter03-data.js');
 const C4 = require('../web/js/chapter04-data.js');
 const C5 = require('../web/js/chapter05-data.js');
-const VoiceTTS = require('../web/js/voice-tts.js');
 
 // AI Backend Handlers
 const {
@@ -244,23 +243,6 @@ test('Regression Suite 5: Medical Crisis Triage Solver phản biện y tế đ�
   });
   assert.equal(coBad.success, true);
   assert.equal(coBad.approved, false);
-});
-
-test('Regression Suite 6: VoiceTTS Engine xuất đủ 6 hồ sơ nhân vật và giao diện điều khiển chuẩn', () => {
-  assert.ok(VoiceTTS.VOICE_PROFILES, 'VoiceTTS phải xuất VOICE_PROFILES');
-  const expectedCharacters = ['ban', 'thao', 'manh', 'minh_anh', 'minh', 'duyen'];
-  expectedCharacters.forEach((char) => {
-    const profile = VoiceTTS.VOICE_PROFILES[char];
-    assert.ok(profile, `Thiếu profile cho nhân vật ${char}`);
-    assert.ok(Number.isFinite(profile.rate) && profile.rate > 0, `Rate của ${char} không hợp lệ`);
-    assert.ok(Number.isFinite(profile.pitch) && profile.pitch > 0, `Pitch của ${char} không hợp lệ`);
-    assert.ok(typeof profile.name === 'string' && profile.name.length > 0, `Name của ${char} không hợp lệ`);
-  });
-
-  assert.equal(typeof VoiceTTS.speak, 'function');
-  assert.equal(typeof VoiceTTS.stop, 'function');
-  assert.equal(typeof VoiceTTS.toggle, 'function');
-  assert.equal(typeof VoiceTTS.isEnabled, 'function');
 });
 
 test('Regression Suite 7: Kiểm tra tích hợp mã nguồn các điểm Polish & Cleanup', () => {

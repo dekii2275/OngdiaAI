@@ -26,7 +26,6 @@
   <script defer src="js/story.js"></script>
   <script defer src="js/audio.js"></script>
   <script defer src="js/characters.js"></script>
-  <script defer src="js/voice-tts.js"></script>
   <script defer src="js/voice-input.js"></script>
   <script defer src="js/evacuation-map.js"></script>
     <script defer src="js/offline-fallback.js"></script>
@@ -38,12 +37,15 @@
       <div class="brand"><span class="brand-mark">雨</span><div><span class="eyebrow">MỘT CÂU CHUYỆN TRONG LÀNG</span><span class="brand-title">Cơn Mưa Lớn</span></div></div>
       <div class="chapter-label">CHƯƠNG 01 <span> / </span> LỚP 4B</div>
       <div class="tools">
-        <button id="voice-toggle" class="icon-button" aria-label="Bật/Tắt giọng đọc AI" title="Giọng đọc">🗣</button>
         <button id="sound" class="icon-button" aria-label="Bật âm thanh" title="Âm thanh">♪</button>
         <button id="settings" class="icon-button" aria-label="Cài đặt và hướng dẫn" title="Cài đặt">⚙</button>
       </div>
     </header>
     <div id="chapter-play" class="chapter-play">
+      <div id="hud" class="hud" hidden>
+        <div class="objective-card"><span class="eyebrow">NHIỆM VỤ HIỆN TẠI</span><p id="objective"></p><span id="location-label" class="location-label"></span></div>
+        <div id="safe-card" class="safe-card"><span class="eyebrow">LƯỢT THỬ</span><div id="safe-dots" aria-live="polite"></div></div>
+      </div>
       <section id="stage" class="stage" aria-label="Không gian trò chơi">
       <div id="world" class="world exterior"><div id="background" class="background"></div>
         <div class="weather-tint"></div><canvas id="rain" class="rain" aria-hidden="true"></canvas>
@@ -60,23 +62,22 @@
         <div class="foreground foreground-right" aria-hidden="true"></div>
         <div id="world-caption" class="world-caption"></div><div id="lightning" class="lightning"></div>
       </div>
-      <div id="hud" class="hud" hidden>
-        <div class="objective-card"><span class="eyebrow">NHIỆM VỤ HIỆN TẠI</span><p id="objective"></p><span id="location-label" class="location-label"></span></div>
-        <div id="safe-card" class="safe-card"><span class="eyebrow">LƯỢT THỬ CÒN LẠI</span><div id="safe-dots" aria-live="polite"></div></div>
-      </div>
       <div id="near-label" class="near-label" hidden></div>
       <div id="title-screen" class="title-screen">
-        <span class="eyebrow">CHƯƠNG ĐẦU TIÊN</span><h1>Cơn Mưa<br><em>Lớn</em></h1>
-        <div class="title-rule"></div><p>09:00 sáng. Một buổi ra chơi.<br>Và cơn mưa chưa có dấu hiệu dừng lại.</p>
-        <button id="start" class="primary">Bắt đầu câu chuyện <span>→</span></button>
-        <button id="continue" class="text-button" hidden>Tiếp tục lần chơi trước</button>
-        <a id="continue-journey" href="chapter02.html?continue=1" class="text-button" hidden>Tiếp tục hành trình · Chương 02 →</a>
-        <a id="chapter-two-entry" href="chapter02.html" class="text-button" style="margin-top:12px;color:#d5bd87">Chương 02 · Ba con đường →</a>
-        <a id="chapter-three-entry" href="chapter03.html" class="text-button" style="margin-top:6px;color:#a0c2a7">Chương 03 · Vết nứt sườn đồi (Bộ đàm AI) →</a>
-        <a id="chapter-four-entry" href="chapter04.html" class="text-button" style="margin-top:6px;color:#a0c2a7">Chương 04 · Chia cắt & Cứu bạn học →</a>
-        <a id="chapter-five-entry" href="chapter05.html" class="text-button" style="margin-top:6px;color:#ffd591">Chương 05 · Đỉnh đồi an toàn (Vinh danh) →</a>
-        <a id="sau-con-mua-entry" href="sau-con-mua.html" class="text-button" style="margin-top:8px;color:#88c0a8;font-weight:600">Phân đoạn Sau Cơn Mưa (Lớp 3–5) →</a>
-        <span class="title-foot">KHÁM PHÁ · SUY LUẬN · ĐI CÙNG NHAU</span>
+        <h1>Cơn Mưa<br><em>Lớn</em></h1>
+        <button id="start" class="primary">Bắt đầu <span aria-hidden="true">→</span></button>
+        <button id="continue" class="text-button" hidden>Tiếp tục</button>
+        <a id="continue-journey" href="chapter02.html?continue=1" class="text-button" hidden>Tiếp tục chương 2</a>
+        <details class="chapter-picker">
+          <summary>Chọn chương</summary>
+          <nav class="chapter-links" aria-label="Các chương">
+          <a id="chapter-two-entry" href="chapter02.html" class="text-button">Chương 02 · Ba con đường →</a>
+          <a id="chapter-three-entry" href="chapter03.html" class="text-button">Chương 03 · Vết nứt sườn đồi →</a>
+          <a id="chapter-four-entry" href="chapter04.html" class="text-button">Chương 04 · Chia cắt và cứu bạn học →</a>
+          <a id="chapter-five-entry" href="chapter05.html" class="text-button">Chương 05 · Đỉnh đồi an toàn →</a>
+          <a id="sau-con-mua-entry" href="sau-con-mua.html" class="text-button">Sau Cơn Mưa · Lớp 3–5 →</a>
+          </nav>
+        </details>
       </div>
         <div class="vignette" aria-hidden="true"></div>
       </section>
@@ -86,21 +87,39 @@
         <button id="next" class="next-button" aria-label="Tiếp tục hội thoại">Tiếp tục <span>↵</span></button>
       </section>
       <nav id="chapter-actions" aria-label="Việc có thể làm" hidden>
-        <button type="button" class="primary" data-chapter-action="duyen" hidden>Nói chuyện với Duyên</button>
-        <button type="button" data-chapter-action="poster" hidden>Xem sơ đồ</button>
-        <button type="button" data-chapter-action="locker" hidden>Mở tủ của Duyên</button>
-        <button type="button" data-chapter-action="door" hidden>Đi cùng cô</button>
-        <button type="button" class="primary" data-chapter-action="follow" hidden>Theo cô Thảo</button>
+        <button type="button" class="primary" data-chapter-action="duyen" hidden>
+          <span class="interaction-icon" data-icon="talk" aria-hidden="true"></span>
+          <span class="interaction-copy">Nói với Duyên</span>
+        </button>
+        <button type="button" data-chapter-action="poster" hidden>
+          <span class="interaction-icon" data-icon="map" aria-hidden="true"></span>
+          <span class="interaction-copy">Xem sơ đồ</span>
+        </button>
+        <button type="button" data-chapter-action="locker" hidden>
+          <span class="interaction-icon" data-icon="locker" aria-hidden="true"></span>
+          <span class="interaction-copy">Mở tủ</span>
+        </button>
+        <button type="button" data-chapter-action="door" hidden>
+          <span class="interaction-icon" data-icon="door" aria-hidden="true"></span>
+          <span class="interaction-copy">Đi cùng cô</span>
+        </button>
+        <button type="button" class="primary" data-chapter-action="follow" hidden>
+          <span class="interaction-icon" data-icon="door" aria-hidden="true"></span>
+          <span class="interaction-copy">Theo cô Thảo</span>
+        </button>
+        <button type="button" id="chapter-more" class="mobile-more-toggle" aria-expanded="false" aria-controls="chapter-dock" aria-label="Các lựa chọn khác"><span class="mobile-more-icon" aria-hidden="true"></span></button>
       </nav>
       <div id="overlay" class="overlay" hidden><section id="panel" class="panel" role="dialog" aria-modal="true" aria-label="Tương tác"></section></div>
       <div id="toast" class="toast" role="status" hidden></div>
     </div>
-    <div id="chapter-movement"></div>
-    <footer class="bottom-bar">
-      <div class="controls-help"><span>Bấm để đi &amp; khám phá</span><span class="help-divider">·</span><kbd>WASD</kbd><span>di chuyển</span><kbd>E</kbd><span>tương tác gần</span></div>
-      <div class="footer-actions"><button id="hint">✧ <span>Gợi ý</span></button><button id="journal">▤ <span>Sổ tay</span><i id="journal-dot" hidden></i></button><button id="inventory">▱ <span>Túi đồ</span><span id="item-count">0</span></button></div>
-      <div id="save-status" class="save-status">TỰ ĐỘNG LƯU</div>
-    </footer>
+    <div id="chapter-dock" class="chapter-dock">
+      <div id="chapter-movement"></div>
+      <footer class="bottom-bar">
+        <div class="controls-help"><span>Bấm để đi &amp; khám phá</span><span class="help-divider">·</span><kbd>WASD</kbd><span>di chuyển</span><kbd>E</kbd><span>tương tác gần</span></div>
+        <div class="footer-actions"><button id="hint">✧ <span>Gợi ý</span></button><button id="journal">▤ <span>Sổ tay</span><i id="journal-dot" hidden></i></button><button id="inventory">▱ <span>Túi đồ</span><span id="item-count">0</span></button></div>
+        <div id="save-status" class="save-status">TỰ ĐỘNG LƯU</div>
+      </footer>
+    </div>
   </main>
   <script>
     if ('serviceWorker' in navigator) {

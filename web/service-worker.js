@@ -4,7 +4,7 @@
  *
  * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const VERSION = '2026.12.5';
+const VERSION = '2026.12.16';
 const SHELL_CACHE = `ongdia-shell-${VERSION}`;
 const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
 const MAX_ASSET_ENTRIES = 150;
@@ -50,7 +50,6 @@ const APP_SHELL_FILES = [
   './js/model.js',
   './js/navigation.js',
   './js/characters.js',
-  './js/voice-tts.js',
   './js/evacuation-map.js',
   './js/asset-path.js',
   './js/chapter02.js',
@@ -66,7 +65,6 @@ const APP_SHELL_FILES = [
   './js/chapter05-data.js',
   './js/chapter05-puzzles.js',
   './js/radio-ai.js',
-  './js/sau-con-mua-speech.js',
   './js/sau-con-mua-ambient.js',
   './js/sau-con-mua-loader.js',
   './js/sau-con-mua-engine.js',

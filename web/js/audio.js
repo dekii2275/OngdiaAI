@@ -20,6 +20,20 @@ window.SceneAudio = class {
     } catch { /* Browsers without audio still have the complete playable story. */ }
   }
   setEnabled(value) { this.enabled = value; if (this.ctx) this.master.gain.setTargetAtTime(value ? .55 : 0, this.ctx.currentTime, .1); }
+  bindToggle(button) {
+    const label = button.querySelector('.label') || button;
+    const update = () => {
+      button.setAttribute('aria-pressed', String(this.enabled));
+      label.textContent = this.enabled ? 'Âm thanh: bật' : 'Âm thanh: tắt';
+    };
+    this.setEnabled(false);
+    update();
+    button.onclick = () => {
+      this.setEnabled(!this.enabled);
+      if (this.enabled) this.start();
+      update();
+    };
+  }
   ambience(safeTime, elapsed, phase) {
     if (!this.ctx) return;
     // Rain evolves independently of wrong answers; SafeTime describes time spent at the lock.

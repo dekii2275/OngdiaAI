@@ -24,8 +24,7 @@
       </div>
       <div class="header-controls">
         <button id="btn-sound" class="control-btn" aria-label="Âm thanh" aria-pressed="true" title="Bật/Tắt âm thanh"><span id="sound-icon" aria-hidden="true">🔊</span> <span id="sound-label" class="control-label">Âm thanh: Bật</span></button>
-        <button id="btn-repeat-speech" class="control-btn" aria-label="Đọc lại lời thoại" title="Đọc lại lời thoại"><span aria-hidden="true">🔁</span> <span class="control-label">Đọc lại</span></button>
-        <button id="btn-teacher-help" class="control-btn help-btn" aria-label="Cô ơi, giúp em!" title="Cô ơi giúp em"><span aria-hidden="true">🙋</span> Trợ giúp</button>
+        <button id="btn-teacher-help" class="control-btn help-btn" aria-label="Trợ giúp" title="Trợ giúp"><span class="help-icon" aria-hidden="true">?</span><span class="control-label" aria-hidden="true">Trợ giúp</span></button>
       </div>
     </header>
 
@@ -37,13 +36,18 @@
           <div id="intro-shot-1" class="intro-shot shot-active"></div>
           <div id="intro-shot-2" class="intro-shot"></div>
           <div id="intro-shot-3" class="intro-shot"></div>
+          <div class="intro-cast" aria-hidden="true">
+            <img src="assets/characters/ban/idle.webp" alt="">
+            <img src="assets/characters/minh/idle.webp" alt="">
+            <img src="assets/characters/thao/idle.webp" alt="">
+          </div>
         </div>
         <div class="intro-timeline">
           <div id="intro-progress-bar" class="intro-progress-fill"></div>
         </div>
         <div class="intro-bottom-bar">
           <div id="intro-caption" class="intro-caption-text">Mưa đã kéo dài.</div>
-          <button id="btn-skip-intro" class="choice-btn skip-intro-btn">Bỏ qua intro ⏭</button>
+          <button id="btn-skip-intro" class="choice-btn skip-intro-btn">Bỏ qua</button>
         </div>
       </div>
 
@@ -54,22 +58,22 @@
         <!-- Route Layer (S4) -->
         <div id="route-layer" class="route-layer hidden">
           <canvas id="route-canvas" width="1600" height="900"></canvas>
-          <div id="roadblock-marker" class="roadblock-marker hidden" style="left: 72%; top: 76%;">
+          <div id="roadblock-marker" class="roadblock-marker hidden" style="left: 76%; top: 64%;">
             <span class="roadblock-sign">⛔ LỐI TẮT ĐÃ ĐÓNG</span>
           </div>
         </div>
 
         <!-- Hotspots Layer -->
         <div id="hotspots-layer">
-          <button type="button" id="hotspot-crack" class="cue-hotspot" style="left: 77%; top: 43%;" title="Quan sát vết nứt đất">
+          <button type="button" id="hotspot-crack" class="cue-hotspot" style="left: 22%; top: 79%;" title="Quan sát vết nứt đất">
             <span class="hotspot-pin" aria-hidden="true">1</span>
             <span class="hotspot-label">Vết nứt đất</span>
           </button>
-          <button type="button" id="hotspot-tree" class="cue-hotspot" style="left: 85%; top: 28%;" title="Quan sát cây nghiêng">
+          <button type="button" id="hotspot-tree" class="cue-hotspot" style="left: 27%; top: 43%;" title="Quan sát cây nghiêng">
             <span class="hotspot-pin" aria-hidden="true">2</span>
             <span class="hotspot-label">Cây nghiêng</span>
           </button>
-          <button type="button" id="hotspot-stream" class="cue-hotspot" style="left: 90%; top: 58%;" title="Quan sát nước suối">
+          <button type="button" id="hotspot-stream" class="cue-hotspot" style="right: 2%; top: 57%;" title="Quan sát nước suối">
             <span class="hotspot-pin" aria-hidden="true">3</span>
             <span class="hotspot-label">Nước suối đỏ đục</span>
           </button>
@@ -78,31 +82,25 @@
         <!-- Characters Layer -->
         <div id="characters-layer">
           <div id="char-an" class="character-sprite" style="left: 35%; top: 70%;" title="Bạn An">
-            <img src="assets/sau-con-mua/characters/an.webp" alt="Bạn An">
+            <img src="assets/characters/ban/idle.webp" alt="Bạn An">
           </div>
           <div id="char-minh" class="character-sprite" style="left: 46%; top: 70%;" title="Bạn Minh">
-            <img src="assets/sau-con-mua/characters/minh.webp" alt="Bạn Minh">
+            <img src="assets/characters/minh/idle.webp" alt="Bạn Minh">
           </div>
-          <div id="char-teacher" class="character-sprite" style="left: 61%; top: 67%;" title="Cô Hương">
-            <img src="assets/sau-con-mua/characters/teacher.webp" alt="Cô Hương">
+          <div id="char-teacher" class="character-sprite" style="left: 61%; top: 67%;" title="Cô Thảo">
+            <img src="assets/characters/thao/idle.webp" alt="Cô Thảo">
           </div>
         </div>
       </div>
 
-      <nav id="observation-list" aria-label="Dấu hiệu có thể quan sát">
-        <button type="button" data-cue-for="hotspot-crack"><span aria-hidden="true">1</span> Vết nứt</button>
-        <button type="button" data-cue-for="hotspot-tree"><span aria-hidden="true">2</span> Cây nghiêng</button>
-        <button type="button" data-cue-for="hotspot-stream"><span aria-hidden="true">3</span> Nước đục</button>
-      </nav>
-
       <!-- Dialogue Box -->
       <section id="dialogue-box">
         <div class="dialogue-avatar-wrap">
-          <img id="speaker-avatar" src="assets/sau-con-mua/characters/teacher.webp" alt="" class="speaker-avatar-img">
+          <img id="speaker-avatar" src="assets/characters/thao/portrait.webp" alt="" class="speaker-avatar-img">
         </div>
         <div class="dialogue-content">
-          <div class="speaker-tag" id="speaker-name">Cô Hương</div>
-          <div class="speech-bubble" id="speech-text">Mưa đã kéo dài. Các em ở cùng cô nhé. Có điều gì làm em lo, hãy nói với cô!</div>
+          <div class="speaker-tag" id="speaker-name">Cô Thảo</div>
+          <div class="speech-bubble" id="speech-text" aria-live="polite">Mưa đã kéo dài. Các em ở cùng cô nhé. Có điều gì làm em lo, hãy nói với cô!</div>
         </div>
       </section>
 
@@ -126,7 +124,7 @@
     <div id="minh-chat-modal" class="modal-overlay hidden">
       <div class="modal-card chat-card">
         <div class="chat-header">
-          <img src="assets/sau-con-mua/characters/minh.webp" alt="Minh" class="chat-avatar">
+          <img src="assets/characters/minh/portrait.webp" alt="Minh" class="chat-avatar">
           <div>
             <h3>Nói chuyện cùng bạn Minh</h3>
             <p class="chat-sub">Minh đang tiếc bức tranh để quên. Em hãy động viên bạn nhé (tối đa 2 câu).</p>
@@ -221,7 +219,7 @@
   </div>
 
   <script src="js/audio.js"></script>
-  <script src="js/sau-con-mua-speech.js"></script>
+  <script src="js/characters.js"></script>
   <script src="js/sau-con-mua-ambient.js"></script>
   <script src="js/sau-con-mua-loader.js"></script>
   <script src="js/sau-con-mua-engine.js"></script>

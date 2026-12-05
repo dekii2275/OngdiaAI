@@ -54,7 +54,6 @@ test('Task 2: web/service-worker.js tồn tại và quản lý cache chuẩn quy
   assert.ok(sw.includes('./js/game.js'), 'Phải cache game.js');
   assert.ok(sw.includes('./js/story.js'), 'Phải cache story.js');
   assert.ok(sw.includes('./js/characters.js'), 'Phải cache characters.js');
-  assert.ok(sw.includes('./js/voice-tts.js'), 'Phải cache voice-tts.js');
 });
 
 test('Task 3: web/js/offline-fallback.js tồn tại và cung cấp phản hồi sư phạm an toàn', () => {

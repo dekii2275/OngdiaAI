@@ -25,11 +25,10 @@
   <main>
     <header><div><h1>Nhân vật trong câu chuyện</h1><p>Ảnh toàn thân, chân dung và các tư thế của từng nhân vật.</p></div><a href="index.html">Vào trò chơi →</a></header>
     <section class="cast" id="cast" aria-label="Bộ nhân vật"></section>
-    <footer>Đủ năm nhân vật: Bạn · Duyên · cô Thảo · Minh Anh · bác Mạnh.</footer>
   </main>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      const labels = {idle:'Đứng', 'walk-1':'Bước dài', 'walk-2':'Chuyển bước', bear:'Ôm gấu'};
+      const labels = {idle:'Đứng', bear:'Ôm gấu'};
       for (const character of Object.values(SceneCharacters.cast)) {
         const card=document.createElement('article'), title=document.createElement('h2'), actor=new Image(), portrait=new Image();
         title.textContent=character.name; actor.src=character.images.idle; actor.alt='Ảnh toàn thân '+character.name; actor.className='actor';
@@ -37,8 +36,9 @@
         const row=document.createElement('div');row.className='portrait-row'; const note=document.createElement('span');note.textContent='Chân dung hội thoại';row.append(portrait,note);
         const poses=document.createElement('div');poses.className='poses';
         for(const [pose,source] of Object.entries(character.images)){
-          const button=document.createElement('button');button.textContent=labels[pose];button.setAttribute('aria-pressed',pose==='idle');
-          button.onclick=()=>{actor.src=source;actor.alt=character.name+' · '+labels[pose];for(const b of poses.children)b.setAttribute('aria-pressed',b===button);};poses.append(button);
+          const label = labels[pose] ?? (pose.startsWith('bear-') ? 'Ôm gấu · bước ' : 'Bước ') + pose.at(-1);
+          const button=document.createElement('button');button.textContent=label;button.setAttribute('aria-pressed',pose==='idle');
+          button.onclick=()=>{actor.src=source;actor.alt=character.name+' · '+label;for(const b of poses.children)b.setAttribute('aria-pressed',b===button);};poses.append(button);
         }
         card.append(title,actor,row,poses);document.getElementById('cast').append(card);
       }

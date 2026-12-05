@@ -103,8 +103,8 @@
       "intro": {
         "duration_seconds": 12,
         "optional": true,
-        "poster": "intro_poster.webp",
-        "fallback_caption": "Mưa đã kéo dài. An và Minh đang chờ cùng cô Hương.",
+        "poster": "intro_1.webp",
+        "fallback_caption": "Mưa đã kéo dài. An và Minh đang chờ cùng cô Thảo.",
         "timeout_ms": 3000
       },
       "on_start": {
@@ -126,7 +126,7 @@
       "choices": [
         {
           "id": "report_teacher",
-          "label": "Báo cô Hương",
+          "label": "Báo cô Thảo",
           "safe": true,
           "next_stage": "S2",
           "feedback": "Cảm ơn em đã báo. Em ở cùng cô nhé."

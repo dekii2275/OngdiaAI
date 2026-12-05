@@ -11,7 +11,7 @@
       position: 'left center',
       links: ['isolation_post'],
       spots: [
-        clue('mud_debris', 'Rác gỗ ngập bùn', 25, 60, 'Mạnh', 'Bùn và rác che mất mặt đường. Cả nhóm chờ ở đây để bác kiểm tra lối khác.'),
+        clue('mud_debris', 'Rác gỗ ngập bùn', 22, 69, 'Mạnh', 'Bùn và rác che mất mặt đường. Cả nhóm chờ ở đây để bác kiểm tra lối khác.'),
         clue('flooded_yard', 'Sân nhà ngập nước', 52, 65, 'Bạn', 'Nước từ rãnh thoát nước tràn qua sân các nhà ven ngõ. Mực nước đang dâng chậm.'),
         { id: 'puzzle-village_outskirts', label: 'Chọn lối tới trạm', x: 75, y: 56, type: 'puzzle', puzzle: 'village_outskirts' },
         exit('to-isolation_post', 'Tiến vào trạm sơ tán xóm', 'isolation_post', 86, 70, 'Tìm gặp người dân')
@@ -36,7 +36,7 @@
       position: 'center center',
       links: ['isolation_post', 'safe_ascent'],
       spots: [
-        clue('bridge_handrail', 'Tay vịn tre bị lỏng', 28, 55, 'Mạnh', 'Một mối buộc ở tay vịn đã bung. Bác sẽ báo để mọi người tránh lối này.'),
+        clue('bridge_handrail', 'Tay vịn tre bị lỏng', 24, 48, 'Mạnh', 'Một mối buộc ở tay vịn đã bung. Bác sẽ báo để mọi người tránh lối này.'),
         clue('water_under_bridge', 'Nước chảy xiết', 50, 68, 'Bạn', 'Nước cuốn theo cả cành cây dưới cầu.'),
         clue('minh_trembling', 'Minh đang lo', 70, 58, 'Thảo', 'Minh ở cạnh cô nhé. Cả nhóm sẽ chờ cùng nhau.'),
         { id: 'puzzle-bamboo_bridge', label: 'Chọn cách xử lý', x: 82, y: 55, type: 'puzzle', puzzle: 'bamboo_bridge' },
@@ -50,9 +50,9 @@
       position: 'right center',
       links: ['bamboo_bridge'],
       spots: [
-        clue('stone_paving', 'Bậc đá tảng cổ vững chắc', 32, 65, 'Bạn', 'Con dốc này được lát đá tảng dày từ xưa, không bị xói lở. Nền đường rất vững chãi.'),
-        clue('summit_beacon', 'Đèn vàng trạm chỉ huy', 55, 48, 'Duyên', 'Kìa! Đèn vàng nhà văn hóa thôn trên đỉnh đồi đã sáng rõ rồi!'),
-        clue('minh_gratitude', 'Minh mỉm cười an lòng', 72, 68, 'Minh', 'Cảm ơn các bạn và cô Thảo đã không bỏ rơi mình... Mình hiểu rồi, còn người là còn tất cả.'),
+        clue('stone_paving', 'Bậc đá tảng cổ vững chắc', 72, 69, 'Bạn', 'Con dốc này được lát đá tảng dày từ xưa, không bị xói lở. Nền đường rất vững chãi.'),
+        clue('summit_beacon', 'Đèn vàng trạm chỉ huy', 80, 24, 'Duyên', 'Kìa! Đèn vàng nhà văn hóa thôn trên đỉnh đồi đã sáng rõ rồi!'),
+        clue('minh_gratitude', 'Minh mỉm cười an lòng', 56, 78, 'Minh', 'Cảm ơn các bạn và cô Thảo đã không bỏ rơi mình... Mình hiểu rồi, còn người là còn tất cả.'),
         { id: 'puzzle-safe_ascent', label: 'Đội hình leo dốc cuối cùng', x: 82, y: 60, type: 'puzzle', puzzle: 'safe_ascent' },
         { id: 'finish-ch04', to: 'chapter05', label: 'Tiến vào Đỉnh Đồi An Toàn (Chương 05)', x: 88, y: 78, type: 'chapter_advance', sub: 'Chương 05 →' },
         exit('back-bamboo_bridge', 'Trở lại cầu tre', 'bamboo_bridge', 12, 85)

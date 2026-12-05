@@ -20,6 +20,12 @@
     return u.replace(/\.webp(?=$|[?#])/, '-m.webp');
   }
 
+  function scene(url) {
+    // A portrait close-up can be taller than the low-resolution background.
+    var tall = root.matchMedia?.('(max-width: 768px) and (min-height: 620px) and (orientation: portrait)');
+    return tall?.matches ? url : bg(url);
+  }
+
   function prefetch(urls) {
     if (typeof root.Image !== 'function') return;
     var list = (urls || []).filter(function(u) { return u && !loaded[u]; });
@@ -36,7 +42,7 @@
     else setTimeout(run, 1500);
   }
 
-  var AssetPath = { bg: bg, prefetch: prefetch };
+  var AssetPath = { bg: bg, scene: scene, prefetch: prefetch };
 
   root.AssetPath = AssetPath;
   if (typeof module !== 'undefined' && module.exports) {

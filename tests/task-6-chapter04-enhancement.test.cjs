@@ -3,18 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Task 6: chapter04.html nạp voice-tts.js và có nút điều khiển giọng đọc', () => {
-  const html = fs.readFileSync(path.resolve(__dirname, '../web/chapter04.html'), 'utf8');
-  assert.ok(html.includes('voice-tts.js'), 'Thiếu nạp voice-tts.js trong chapter04.html');
-  assert.ok(html.includes('id="voice-toggle"') || html.includes('voice-toggle'), 'Phải có nút điều khiển giọng đọc voice-toggle');
-});
-
-test('Task 6: chapter04.js tích hợp VoiceTTS trong luồng thoại', () => {
-  const js = fs.readFileSync(path.resolve(__dirname, '../web/js/chapter04.js'), 'utf8');
-  assert.ok(js.includes('VoiceTTS.speak'), 'Phải gọi VoiceTTS.speak trong luồng hội thoại');
-  assert.ok(js.includes('VoiceTTS.toggle') || js.includes('voice-toggle'), 'Phải hỗ trợ bật/tắt giọng đọc AI');
-});
-
 test('Task 6: chapter04.css và chapter04.js tích hợp hiệu ứng dòng suối lũ cuộn xoáy hoặc cầu tre đu đưa', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../web/chapter04.css'), 'utf8');
   assert.ok(

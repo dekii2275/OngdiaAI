@@ -4,6 +4,7 @@
   const D = window.Chapter05;
   const P = window.Chapter05Puzzles;
   const R = window.RadioAI;
+  const audio = window.SceneAudio ? new window.SceneAudio() : null;
   const $ = (id) => document.getElementById(id);
   const KEY = 'ongdia.chapter05.v1';
 
@@ -15,14 +16,6 @@
 
   let queue = [];
   let afterDialogue = null;
-  const portraits = {
-    'Bạn': 'ban',
-    'Duyên': 'duyen',
-    'Thảo': 'thao',
-    'Mạnh': 'manh',
-    'Minh': 'minh',
-    'Minh Anh': 'minh-anh'
-  };
 
   const sceneIntros = {
     summit_gate: [
@@ -72,8 +65,8 @@
     $('scene-name').textContent = scene.name;
     const landscape = $('landscape');
     if (landscape) {
-      landscape.style.backgroundImage = `url('${AssetPath.bg('assets/chapter05/' + scene.art + '.webp')}')`;
-      AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.bg('assets/chapter05/' + D.scenes[id].art + '.webp')));
+      landscape.style.backgroundImage = `url('${AssetPath.scene('assets/chapter05/' + scene.art + '.webp')}')`;
+      AssetPath.prefetch((scene.links || []).filter(id => D.scenes[id]).map(id => AssetPath.scene('assets/chapter05/' + D.scenes[id].art + '.webp')));
       landscape.style.backgroundPosition = scene.position || 'center';
       landscape.classList.remove('sunrise-glow', 'hearth-fire');
       if (s.scene === 'summit_gate') landscape.classList.add('sunrise-glow');
@@ -83,17 +76,11 @@
     const steps = [s.solved.includes('summit_gate') || s.solved.includes('gate_march'), s.solved.includes('command_post') || s.solved.includes('incident_dispatch'), s.complete];
     $('progress').textContent = `${steps.filter(Boolean).length}/3 việc chính`;
 
-    const voiceBtn = $('voice-toggle');
-    if (voiceBtn) {
-      const voiceOn = !!window.VoiceTTS?.isEnabled?.();
-      (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (voiceOn ? 'bật' : 'tắt');
-      voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
-    }
-
     // Minhanh world sprite at command_post
     const minhAnhWorld = $('minhanh-world');
     if (minhAnhWorld) {
       minhAnhWorld.hidden = !s.started || s.scene !== 'command_post';
+      if (!minhAnhWorld.hidden) window.SceneCharacters.placeActor(minhAnhWorld, s.scene, 'chief', { x: 35, y: 78 });
     }
 
     const nextSpot = {
@@ -124,8 +111,7 @@
       $('spots').appendChild(btn);
     }
 
-    $('party').style.left = s.position.x + '%';
-    $('party').style.top = s.position.y + '%';
+    window.SceneCharacters.placeParty($('party'), s.position, s.scene);
     $('party').hidden = !s.started;
     $('scene-caption').hidden = !s.started;
     $('mission').hidden = !s.started;
@@ -210,13 +196,9 @@
     const [speaker, text] = queue.shift();
     $('speaker').textContent = speaker;
     $('line').textContent = text;
-    const pKey = portraits[speaker] || 'ban';
-    $('portrait').src = `assets/characters/${pKey}/idle.webp`;
+    $('portrait').src = window.SceneCharacters.portraitForSpeaker(speaker);
     $('portrait').alt = speaker;
 
-    if (window.VoiceTTS?.isEnabled?.()) {
-      window.VoiceTTS.speak(speaker, text);
-    }
   }
 
   function openPuzzleModal(puzzleId) {
@@ -654,13 +636,13 @@
 
     function loop() {
       const density = window.FxQuality ? window.FxQuality.rainDensity() : 1;
-      if (document.hidden || density <= 0) {
+      if (s.scene !== 'summit_gate' || document.hidden || density <= 0) {
         ctx.clearRect(0, 0, w, h);
         setTimeout(loop, 500);
         return;
       }
       ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(210, 230, 240, 0.16)';
+      ctx.strokeStyle = 'rgba(210, 230, 240, 0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       const rainCount = Math.round(drops.length * density);
@@ -691,17 +673,7 @@
     };
 
     $('next').onclick = advanceDialogue;
-
-    const voiceBtn = $('voice-toggle');
-    if (voiceBtn) {
-      voiceBtn.onclick = () => {
-        if (window.VoiceTTS) {
-          window.VoiceTTS.toggle();
-          (voiceBtn.querySelector('.label') || voiceBtn).textContent = 'Giọng đọc: ' + (window.VoiceTTS.isEnabled() ? 'bật' : 'tắt');
-          voiceBtn.setAttribute('aria-pressed', window.VoiceTTS.isEnabled() ? 'true' : 'false');
-        }
-      };
-    }
+    audio?.bindToggle($('sound'));
 
     $('btn-radio').onclick = () => {
       if (R && typeof R.toggleRadio === 'function') R.toggleRadio();

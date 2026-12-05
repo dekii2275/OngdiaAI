@@ -71,6 +71,8 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await spot('puzzle-concrete');await solve('concrete');await click('#map');await click('[data-go="north"]');await until("document.querySelector('#scene-name').textContent.includes('Đường phía Bắc')");
   assert.equal(await evaluate("[...document.querySelectorAll('[data-spot=back-north]')].length"),1);
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft'});await until("parseFloat(document.querySelector('#party').style.left)<=18");await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft',code:'ArrowLeft'});await wait(100);
+  assert.equal(await evaluate("document.querySelector('#party').dataset.facing"), 'left', 'keyboard movement keeps the last direction at rest');
+  assert.equal(await evaluate("new DOMMatrix(getComputedStyle(document.querySelector('#party .girl')).transform).a"), 1, 'Duyên uses her left-facing artwork');
   // Bấm E ở back-north (CDP) chỉ được chạy interactNearest một lần: phải về ngã ba, không nhảy tiếp sang cầu treo.
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'e',code:'KeyE',text:'e'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'e',code:'KeyE'});
   await until("document.querySelector('#scene-name').textContent==='Ngã ba trong mưa'");await wait(500);await drain();
@@ -90,14 +92,17 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await spot('to-refuge');assert.ok(await evaluate("document.querySelector('#panel').textContent.includes('Mốc chỉ dẫn')"));await click('#close-panel');await spot('highroad-marker');await drain();await spot('to-refuge');await solve('highroad');await drain();await screenshot('10-refuge');await spot('finale');for(let i=0;i<3;i++)await click('[data-reflect="1"]');await until("JSON.parse(localStorage.getItem('ongdia.chapter02.v2')).complete===true");await until("!document.querySelector('#dialogue').hidden");await drain();assert.equal((await state()).complete,true);assert.equal((await state()).solved.length,8);assert.equal((await state()).origin.hasBear,true);await screenshot('11-results');
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await click('#replay');await drain();await spot('to-junction');await solve('gate');await drain();await screenshot('12-mobile-junction');
   await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await click('.chapter-more summary');
   const touchPoint=await evaluate("(()=>{const button=document.querySelector('[data-action-for=to-hill]');const r=button.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,label:button.textContent,hit:button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()");
   assert.match(touchPoint.label,/Đường men sườn đồi/);
   assert.equal(touchPoint.hit,true,'the visible destination must receive a touch');
   const tap=async()=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:touchPoint.x,y:touchPoint.y,id:0,radiusX:4,radiusY:4,force:1}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(200);};
   await screenshot('14-mobile-destinations');
-  await tap();await solve('junction');await drain();assert.equal((await state()).scene,'hill','one touch opens the named route');await spot('back-hill');await drain();
+  await tap();await solve('junction');await drain();assert.equal((await state()).scene,'hill','one touch opens the named route');
+  assert.equal(await evaluate("document.querySelector('#party').dataset.facing"), 'left', 'touch navigation turns the party towards the destination');
+  await spot('back-hill');await drain();
   assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"),true);
-  await click('#map');await screenshot('13-mobile-map');assert.equal(await evaluate("(()=>{const r=document.querySelector('#panel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()"),true);await click('#close-panel');
+  await click('.chapter-more summary');await click('[data-action-for=map]');await screenshot('13-mobile-map');assert.equal(await evaluate("(()=>{const r=document.querySelector('#panel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()"),true);await click('#close-panel');
   await evaluate("(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()));})()");
   assert.equal(await evaluate("document.fonts.check('16px \"Be Vietnam Pro\"','Đường phía Bắc · Nguyễn · ườ ẫ ỵ')&&document.fonts.check('32px Lora','Ba con đường')"),true);
   assert.deepEqual(runtimeErrors,[]);assert.deepEqual(resourceErrors,[]);assert.ok(fontResponses.length>=3&&fontResponses.every(r=>r.status===200));

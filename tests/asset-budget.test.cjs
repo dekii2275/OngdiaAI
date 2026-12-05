@@ -63,7 +63,9 @@ test('Ảnh nằm trong ngân sách dung lượng', () => {
 
 test('Sprite và chân dung giữ kênh alpha', () => {
   const images = walk(path.join(web, 'assets')).filter(f => f.endsWith('.webp') && /\/(characters|portraits)\//.test('/' + rel(f)));
-  assert.ok(images.length >= 25, 'Phải có đủ sprite và chân dung');
+  const { cast } = require('../web/js/characters.js');
+  const expected = Object.values(cast).flatMap(character => [...Object.values(character.images), character.portrait]);
+  assert.deepEqual(images.map(rel).sort(), expected.sort(), 'Chỉ dùng sprite và chân dung từ bộ nhân vật chung');
   for (const file of images) {
     const buf = fs.readFileSync(file);
     assert.equal(buf.toString('ascii', 12, 16), 'VP8X', `${rel(file)} thiếu header VP8X`);

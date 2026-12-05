@@ -166,11 +166,11 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
       if (context.getImageData(0, 0, 1, 1).data[3] !== 0 || context.getImageData(canvas.width-1, 0, 1, 1).data[3] !== 0) throw Error('Opaque background: '+source);
     }
     return sources.length;
-  })()`), 13, 'complete cast, portraits, walk poses and teddy pose');
+  })()`), 37, 'complete shared cast, portraits, walk poses and teddy pose');
   assert.equal(await evaluate("document.documentElement.dataset.characters"), 'ready');
   await send('DOM.enable'); await send('CSS.enable');
   const dom = await send('DOM.getDocument');
-  for (const [selector, family] of [['.title-screen h1', 'Lora'], ['.title-screen p', 'Be Vietnam Pro']]) {
+  for (const [selector, family] of [['.title-screen h1', 'Lora'], ['#start', 'Be Vietnam Pro']]) {
     const node = await send('DOM.querySelector', { nodeId: dom.root.nodeId, selector });
     const result = await send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
     assert.ok(result.fonts.some(font => font.familyName === family && font.isCustomFont), selector + ' must use bundled Vietnamese font');
@@ -188,6 +188,7 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   const immediate = await evaluate("({x:parseFloat(document.querySelector('#player').style.left),y:parseFloat(document.querySelector('#player').style.top)})");
   assert.ok(Math.hypot(immediate.x - beforeWalk.player.x, immediate.y - beforeWalk.player.y) < 3, 'must walk instead of jumping to NPC');
   await wait(180); await screenshot('02a-walking');
+  assert.equal(await evaluate("document.querySelector('#player').dataset.facing"), 'right', 'walking to Duyên turns the player right');
   if (process.env.QA_WALK_ONLY) {
     for (let frame = 0; frame < 3; frame++) { await wait(95); await screenshot('walking-frame-' + frame); }
     assert.deepEqual(runtimeErrors, []); console.log('Walking sprite visual QA passed.'); return;
@@ -202,6 +203,7 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' }); await wait(100);
   const stoppedAtDesk = await readState();
   assert.ok(stoppedAtDesk.player.x > 37 && stoppedAtDesk.player.x < 45, 'WASD must stop at the desk edge');
+  assert.equal(await evaluate("document.querySelector('#player').dataset.facing"), 'left', 'the player keeps facing left after releasing A');
   assert.equal(await evaluate("SceneNavigation.walkable(JSON.parse(localStorage.getItem('ongdia.scene1.v1')).player)"), true);
   await screenshot('02b-desk-boundary');
   // Decoys never turn into clue flags.
@@ -266,6 +268,16 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await touch('[data-chapter-action="poster"]'); await drain(); await screenshot('09-mobile-map');
   const bounds = await evaluate("(() => {const p=document.querySelector('#panel').getBoundingClientRect(); return {left:p.left,right:p.right,top:p.top,bottom:p.bottom,width:innerWidth,height:innerHeight};})()");
   assert.ok(bounds.left >= 0 && bounds.right <= bounds.width + 1 && bounds.bottom <= bounds.height + 1);
+  for (let i = 0; i < 4; i++) await touch('#route-next');
+  assert.equal((await readState()).RouteUnderstood, true, 'the next-leg button completes the map without tapping small landmarks');
+  assert.equal(await evaluate("document.querySelector('[data-progress=\"3\"]').getAttribute('aria-current')"), 'step');
+  await touch('#route-done'); await drain();
+  assert.equal(await evaluate("document.querySelector('#chapter-actions .primary').dataset.chapterAction"), 'locker');
+  await touch('[data-chapter-action="locker"]'); await drain();
+  await touch('[data-direction="↑"]'); await touch('[data-direction="→"]');
+  assert.deepEqual((await readState()).lockInput, ['↑', '→']);
+  assert.equal(await evaluate("document.querySelector('#submit-lock').disabled"), true);
+  await screenshot('09b-mobile-lock');
   const oldSave = await evaluate("JSON.stringify({...SceneModel.fresh(), started:true, dialogue:{id:'opening', index:16}, location:'classroom'})");
   const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('ongdia.scene1.v1', ${JSON.stringify(oldSave)})` });
   await send('Page.reload'); await wait(500);
@@ -280,12 +292,12 @@ const watchdog = setTimeout(() => { console.error('Browser QA timed out'); socke
   await send('Page.navigate', { url: baseURL + '/web/characters.html' });
   await wait(500);
   await evaluate("(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(image=>image.decode()));})()");
-  assert.equal(await evaluate("document.querySelectorAll('#cast article').length"), 5);
+  assert.equal(await evaluate("document.querySelectorAll('#cast article').length"), 6);
   await screenshot('10-character-gallery-mobile');
   await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false });
   await screenshot('11-character-gallery');
   assert.deepEqual(resourceErrors, []);
-  console.log('Character QA passed: 13 standalone alpha PNGs, five rendered portraits, local Vietnamese fonts and character gallery.');
+  console.log('Character QA passed: 37 shared WebP assets, five rendered Chapter 1 portraits, local Vietnamese fonts and character gallery.');
   await mapQA();
   console.log('Screenshots: output/qa/map/');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => { clearTimeout(watchdog); socket?.close(); browser?.kill(); });

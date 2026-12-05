@@ -3,10 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Task 3: Chương 01 nạp voice-tts.js, nút voice-toggle và hiển thị khảo hạch trong phần tổng kết', () => {
-  const html = fs.readFileSync(path.resolve(__dirname, '../web/index.html'), 'utf8');
-  assert.ok(html.includes('voice-tts.js'), 'HTML phải nạp voice-tts.js');
-  assert.ok(html.includes('id="voice-toggle"'), 'HTML phải có nút điều khiển voice-toggle');
+test('Chương 01 hiển thị khảo hạch trong phần tổng kết', () => {
   const gameJs = fs.readFileSync(path.resolve(__dirname, '../web/js/game.js'), 'utf8');
   assert.ok(gameJs.includes('id="ch1-debrief-modal"'), 'Phần tổng kết phải tạo khung khảo hạch');
 });
@@ -31,13 +28,6 @@ test('Task 3: game.js debrief có logic offline fallback chuẩn sư phạm cứ
   const gameJs = fs.readFileSync(path.resolve(__dirname, '../web/js/game.js'), 'utf8');
   assert.ok(gameJs.includes('quay lại') && gameJs.includes('tiếc của'), 'Phải kiểm tra từ chối tiếc của quay lại lấy đồ');
   assert.ok(gameJs.includes('length < 5'), 'Phải kiểm tra độ dài câu trả lời');
-});
-
-test('Task 3: game.js tích hợp VoiceTTS trong playLine và cung cấp cơ chế điều khiển giọng đọc', () => {
-  const gameJs = fs.readFileSync(path.resolve(__dirname, '../web/js/game.js'), 'utf8');
-  assert.ok(gameJs.includes('VoiceTTS.speak'), 'game.js phải gọi VoiceTTS.speak trong luồng hội thoại');
-  assert.ok(gameJs.includes('VoiceTTS.toggle'), 'game.js phải hỗ trợ VoiceTTS.toggle');
-  assert.ok(gameJs.includes('toggle-voice'), 'game.js phải có tùy chọn toggle-voice trong settings');
 });
 
 test('Task 3: game.js có mini-sequence WASD hành lang né vật cản / vũng nước trơn', () => {
