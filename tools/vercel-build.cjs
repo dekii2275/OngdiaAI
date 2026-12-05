@@ -10,4 +10,10 @@ const outDir = path.join(root, 'public');
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'web'), outDir, { recursive: true });
 
-console.log('Vercel build: copied web/ -> public/');
+// Chốt chặn an toàn: đảm bảo thư mục tài nguyên hình ảnh và font luôn có mặt trong gói build.
+const requiredAsset = path.join(outDir, 'assets', 'characters', 'ban', 'idle.webp');
+if (!fs.existsSync(requiredAsset)) {
+  throw new Error('Vercel build failed: missing web/assets/characters/ban/idle.webp (check .vercelignore)');
+}
+
+console.log('Vercel build: copied web/ -> public/ (verified assets)');

@@ -1,22 +1,24 @@
 # Bảo mật & môi trường cục bộ
-.env
-.env.*
-.git
-.vercel
-node_modules
-public
+/.env
+/.env.*
+/.git
+/.vercel
+/node_modules
+/public
 
-# Tài nguyên thiết kế thô, Unity & dữ liệu tạm (không cần trên Vercel)
-tmp
-output
-art-source
-map
-Assets
-Packages
-ProjectSettings
-Docs
-plan
-tests
-OngdiaAI-gd0-mobile-perf
-tools/*.py
-start-game.cmd
+# Tài nguyên thiết kế thô, Unity & dữ liệu tạm ở gốc dự án (dùng dấu "/" đầu dòng để KHÔNG chặn nhầm web/assets)
+/tmp/
+/output/
+/art-source/
+/map/
+/Assets/
+!/web/**
+!/web/assets/**
+/Packages/
+/ProjectSettings/
+/Docs/
+/plan/
+/tests/
+/OngdiaAI-gd0-mobile-perf/
+/tools/*.py
+/start-game.cmd
