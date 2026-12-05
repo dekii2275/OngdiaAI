@@ -25,9 +25,9 @@
   --font-story: 'Lora', Georgia, 'Times New Roman', serif;
   font-family: var(--font-ui);
 }
-body, button, kbd, .eyebrow, .chapter-label, .hotspot-label,
+body, button, input, textarea, select, kbd, .eyebrow, .chapter-label, .hotspot-label,
 .location-label, .safe-card small, .world-caption small, .title-foot,
-#speaker-role, .next-button, .bottom-bar, .footer-actions button,
+#speaker-role, .speaker-row #speaker-role, .next-button, .bottom-bar, .footer-actions button,
 .choice small, .panel .note, .route-map button, .route-label,
 .rules-list small, .result-card span, .achievement, .toast, .near-label,
 .wall-clock span, .wall-poster, .east-sign, .route-map text {
@@ -35,6 +35,7 @@ body, button, kbd, .eyebrow, .chapter-label, .hotspot-label,
 }
 .brand-title, .title-screen h1, .world-caption, .panel h2, .panel h3,
 #speaker, .chalk-title { font-family: var(--font-story); }
+h1 em { font-style: normal; }
 .eyebrow, .chapter-label, .title-foot, #speaker-role, .result-card span {
   line-height: 1.8;
   letter-spacing: 1px;

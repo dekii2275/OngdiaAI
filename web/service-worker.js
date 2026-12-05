@@ -4,7 +4,7 @@
  *
  * QUY TẮC: tăng VERSION mỗi lần phát hành thay đổi trong web/.
  */
-const VERSION = '2026.12.17';
+const VERSION = '2026.12.18';
 const SHELL_CACHE = `ongdia-shell-${VERSION}`;
 const ASSETS_CACHE = `ongdia-assets-${VERSION}`;
 const MAX_ASSET_ENTRIES = 150;
